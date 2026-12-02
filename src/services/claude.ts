@@ -2,8 +2,9 @@ import Anthropic from '@anthropic-ai/sdk';
 import { config } from '../config';
 import { getActiveModel } from './modelCheck';
 
-export const VALID_PLATFORMS = ['n8n', 'Make', 'Zapier', 'Tray', 'Boomi', 'Workato', 'Celigo', 'Power Automate'] as const;
+export const VALID_PLATFORMS = ['n8n', 'Make', 'Zapier', 'Tray', 'Boomi', 'Workato', 'Celigo', 'Power Automate', 'Python', 'JavaScript', 'TypeScript'] as const;
 export type Platform = typeof VALID_PLATFORMS[number];
+export const CODE_LANGS = new Set<Platform>(['Python', 'JavaScript', 'TypeScript']);
 
 export interface Submission {
   source?: string;      // optional — omit for "build guide" mode
@@ -32,8 +33,8 @@ function getClient(): Anthropic {
 export async function generateMigrationPlaybook(submission: Submission): Promise<PlaybookResult> {
   const isMigration = !!submission.source;
   const systemPrompt = isMigration
-    ? `You are Flowshift, an expert iPaaS migration consultant. You specialize in translating workflow logic between platforms. Your primary goal is to provide functional, valid import files (JSON) for the destination platform whenever technically possible.`
-    : `You are Flowshift, an expert iPaaS workflow consultant. You specialize in building workflows from scratch on any iPaaS platform. Your primary goal is to provide functional, valid import files (JSON) for the target platform whenever technically possible.`;
+    ? `You are Flowshift, an expert automation migration consultant with deep knowledge of n8n, Make, Zapier, Tray.io, Boomi, Workato, Celigo, Power Automate, and code-based automation in Python, JavaScript, and TypeScript. You specialize in translating workflow logic between platforms and languages. When the destination is a programming language, generate complete, runnable code using common libraries. When the destination is an iPaaS platform, provide functional import files (JSON) whenever technically possible.`
+    : `You are Flowshift, an expert automation consultant with deep knowledge of n8n, Make, Zapier, Tray.io, Boomi, Workato, Celigo, Power Automate, Python, JavaScript, and TypeScript. You specialize in building workflows and scripts from scratch. When the destination is a programming language, generate complete, runnable code. When the destination is an iPaaS platform, provide functional import files (JSON) whenever technically possible.`;
 
   const activeModel = await getActiveModel();
   const response = await getClient().messages.create({
@@ -55,39 +56,50 @@ function sanitizeInput(text: string): string {
   return text.replace(/---(?:BEGIN|END)\s+[A-Z\s]+---/gi, '[REMOVED]');
 }
 
+function codeLibraryHint(lang: string): string {
+  if (lang === 'Python') return 'requests, httpx, or the relevant third-party SDK; use environment variables for secrets';
+  if (lang === 'TypeScript') return 'axios or node-fetch, or the relevant SDK; include TypeScript types and use environment variables for secrets';
+  return 'axios or node-fetch, or the relevant third-party SDK; use environment variables for secrets';
+}
+
 function buildPrompt({ source, destination, fileContent, fileName, description }: Submission): string {
   const isMigration = !!source;
+  const isCodeSrc  = CODE_LANGS.has(source      as Platform);
+  const isCodeDest = CODE_LANGS.has(destination as Platform);
 
   let context = '';
   if (fileContent) {
-    const label = isMigration ? 'Source Workflow File' : 'Reference Workflow / Requirements';
-    context += `## ${label} (${fileName})\n\`\`\`\n${sanitizeInput(fileContent).substring(0, 15000)}\n\`\`\`\n\n`;
+    const label = isMigration
+      ? (isCodeSrc ? `Source Script File` : 'Source Workflow File')
+      : 'Reference Workflow / Requirements';
+    const fence = isCodeSrc ? source!.toLowerCase() : '';
+    context += `## ${label} (${fileName})\n\`\`\`${fence}\n${sanitizeInput(fileContent).substring(0, 15000)}\n\`\`\`\n\n`;
   }
   if (description) {
-    const label = isMigration ? 'Source Workflow Description' : 'Workflow Requirements';
+    const label = isMigration
+      ? (isCodeSrc ? 'Source Script Description' : 'Source Workflow Description')
+      : 'Workflow Requirements';
     context += `## ${label}\n${sanitizeInput(description)}\n\n`;
   }
 
   const intro = isMigration
-    ? `I need to migrate a workflow from **${source}** to **${destination}**.`
-    : `I need a step-by-step guide for building the following workflow in **${destination}** from scratch.`;
+    ? `I need to migrate ${isCodeSrc ? `a ${source} script` : 'a workflow'} from **${source}** to **${destination}**.`
+    : `I need a step-by-step guide for building the following ${isCodeDest ? `${destination} script` : 'workflow'} in **${destination}** from scratch.`;
 
-  const docTitle  = isMigration ? 'FlowShift Migration Playbook' : 'FlowShift Build Guide';
-  const bodyHint  = isMigration
-    ? 'Detailed breakdown of each step, node mapping from source to destination, credential setup, and gotchas'
-    : `Detailed step-by-step guide for building this workflow in ${destination}, including node setup, credential configuration, and testing tips`;
+  const docTitle = isMigration ? 'FlowShift Migration Playbook' : 'FlowShift Build Guide';
+  const bodyHint = isMigration
+    ? `Detailed breakdown of each ${isCodeSrc ? 'function/logical block' : 'step/node'}, mapping from source to destination, credential/auth setup, and gotchas`
+    : `Detailed step-by-step guide for ${isCodeDest ? `implementing this as a ${destination} script` : `building this workflow in ${destination}`}, including ${isCodeDest ? 'library setup, function structure, and testing tips' : 'node setup, credential configuration, and testing tips'}`;
 
-  return `${intro}
+  const importFileInstructions = isCodeDest
+    ? `---BEGIN IMPORT FILE---
+[Generate a complete, runnable ${destination} starter script that implements this workflow. Use ${codeLibraryHint(destination)}. Include all imports, configuration constants (secrets as env vars), and a main entry point. Provide actual functional logic — not a skeleton.]
+---END IMPORT FILE---
 
-${context}
-Produce a complete ${docTitle} using EXACTLY this format:
-
----BEGIN PLAYBOOK---
-# ${docTitle}
-[${bodyHint}]
----END PLAYBOOK---
-
----BEGIN IMPORT FILE---
+---BEGIN IMPORT FILE FORMAT---
+${destination === 'Python' ? 'py' : destination === 'TypeScript' ? 'ts' : 'js'}
+---END IMPORT FILE FORMAT---`
+    : `---BEGIN IMPORT FILE---
 [IMPORTANT: You MUST generate a valid, functional ${destination} import file based on the workflow logic.
 - If destination is n8n: Provide a valid JSON array of nodes and connections.
 - If destination is Make: Provide a valid Blueprint JSON.
@@ -102,7 +114,19 @@ Provide actual functional logic, not a blank template. Use {{PLACEHOLDER}} for A
 
 ---BEGIN IMPORT FILE FORMAT---
 [e.g. "json"]
----END IMPORT FILE FORMAT---
+---END IMPORT FILE FORMAT---`;
+
+  return `${intro}
+
+${context}
+Produce a complete ${docTitle} using EXACTLY this format:
+
+---BEGIN PLAYBOOK---
+# ${docTitle}
+[${bodyHint}]
+---END PLAYBOOK---
+
+${importFileInstructions}
 
 ---BEGIN SECURITY REVIEW---
 [Audit the workflow for security risks: credential and secret handling, auth patterns, data exposure (PII/sensitive fields in logs or payloads), hardcoded values that should be env vars, platform-specific risks (e.g. tokens stored in plain JSON), and any permissions that are broader than necessary. Be specific and actionable.]

@@ -3,7 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { Client } from '@libsql/client';
 import { getDb } from '../db';
 import { requireApiKey, AuthedRequest, UserRow } from '../auth';
-import { generateMigrationPlaybook, VALID_PLATFORMS } from '../services/claude';
+import { generateMigrationPlaybook, VALID_PLATFORMS, CODE_LANGS } from '../services/claude';
 import { getDriveClient, getOrCreateUserFolder, createRunFolder, uploadFile, uploadAsGoogleDoc, exportGoogleDocAsDocx } from '../services/drive';
 import { sendEmail } from '../services/email';
 import { config } from '../config';
@@ -27,6 +27,9 @@ router.post('/', requireApiKey, async (req: Request, res: Response) => {
   }
   if (source && source === destination) {
     return res.status(400).json({ error: 'source and destination cannot be the same' });
+  }
+  if (source && CODE_LANGS.has(source as never) && CODE_LANGS.has(destination as never)) {
+    return res.status(400).json({ error: 'source and destination cannot both be programming languages' });
   }
   if (!fileContent?.trim() && !description?.trim()) {
     return res.status(400).json({ error: 'Provide a file or a description (or both)' });

@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { api } from '../api';
-import { PLATFORMS, PLATFORM_COLORS } from '../types';
+import { PLATFORMS, PLATFORM_COLORS, CODE_LANGS } from '../types';
 import { MarkdownEditor } from '../components/MarkdownEditor';
 
 function PlatformBtn({ name, selected, onClick }: { name: string; selected: boolean; onClick: () => void }) {
@@ -84,6 +84,7 @@ export function NewRunPage() {
     e.preventDefault();
     if (!destination) return setError('Select a destination platform.');
     if (source && source === destination) return setError('Source and destination cannot be the same.');
+    if (source && CODE_LANGS.has(source as never) && CODE_LANGS.has(destination as never)) return setError('Source and destination cannot both be programming languages.');
     if (!effectiveContent && !description.trim()) return setError('Provide a description or upload a workflow file (or both).');
     setError('');
     setLoading(true);
@@ -221,7 +222,7 @@ export function NewRunPage() {
               <input
                 ref={fileRef}
                 type="file"
-                accept=".json,.yaml,.yml,.txt,.xml"
+                accept=".json,.yaml,.yml,.txt,.xml,.py,.js,.ts,.jsx,.tsx"
                 className="hidden"
                 onChange={e => { const f = e.target.files?.[0]; if (f) ingestFile(f); }}
               />
@@ -241,7 +242,7 @@ export function NewRunPage() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                   </svg>
                   <p className="text-slate-400 text-sm">Drag & drop or <span className="text-indigo-400 underline">browse</span></p>
-                  <p className="text-slate-600 text-xs mt-1">JSON · YAML · XML · TXT (max 10 MB)</p>
+                  <p className="text-slate-600 text-xs mt-1">JSON · YAML · XML · TXT · PY · JS · TS (max 10 MB)</p>
                 </>
               )}
             </div>
