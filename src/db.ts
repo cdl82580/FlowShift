@@ -5,12 +5,13 @@ let _client: Client | null = null;
 
 export function getDb(): Client {
   if (_client) return _client;
-  _client = createClient({ url: `file:${config.databasePath}` });
+  const url = config.databasePath === ':memory:' ? ':memory:' : `file:${config.databasePath}`;
+  _client = createClient({ url });
   return _client;
 }
 
-export async function initDb(): Promise<void> {
-  const db = getDb();
+export async function initDb(client?: Client): Promise<void> {
+  const db = client ?? getDb();
   await db.executeMultiple(`
     CREATE TABLE IF NOT EXISTS users (
       id                TEXT PRIMARY KEY,

@@ -52,7 +52,7 @@ export async function generateMigrationPlaybook(submission: Submission): Promise
  * Strip the output-parser format markers from user-supplied content to prevent
  * prompt injection attacks that could manipulate the parsed playbook/import file.
  */
-function sanitizeInput(text: string): string {
+export function sanitizeInput(text: string): string {
   return text.replace(/---(?:BEGIN|END)\s+[A-Z\s]+---/gi, '[REMOVED]');
 }
 
@@ -62,7 +62,7 @@ function codeLibraryHint(lang: string): string {
   return 'axios or node-fetch, or the relevant third-party SDK; use environment variables for secrets';
 }
 
-function buildPrompt({ source, destination, fileContent, fileName, description }: Submission): string {
+export function buildPrompt({ source, destination, fileContent, fileName, description }: Submission): string {
   const isMigration = !!source;
   const isCodeSrc  = CODE_LANGS.has(source      as Platform);
   const isCodeDest = CODE_LANGS.has(destination as Platform);
@@ -141,7 +141,7 @@ ${importFileInstructions}
 ---END SUGGESTIONS---`;
 }
 
-function parseOutput(rawOutput: string, submission: Submission): PlaybookResult {
+export function parseOutput(rawOutput: string, submission: Submission): PlaybookResult {
   const playbookMatch = rawOutput.match(/---BEGIN PLAYBOOK---([\s\S]*?)---END PLAYBOOK---/);
   const playbookText  = playbookMatch ? playbookMatch[1].trim() : rawOutput;
 
