@@ -43,7 +43,7 @@ The UI surfaces an inline caveat banner on the run detail page for all ⚠️ pl
 | Database | SQLite via `@libsql/client` (persisted on Fly.io volume) |
 | AI | Anthropic Claude (`claude-opus-4-8`) |
 | Storage | Google Drive API v3 (OAuth2) |
-| Frontend | React 18 · TypeScript · Vite · Tailwind CSS |
+| Frontend | React 18 · TypeScript · Vite · Tailwind CSS (`darkMode: 'class'`) |
 | Slack | `@slack/web-api` · Block Kit modals · slash commands |
 | Deploy | Fly.io · Docker (multi-stage) |
 
@@ -287,6 +287,14 @@ Build Guide runs use `FlowShift - <Dst> Build Guide` as the base filename. The G
 
 The React SPA is built by Vite and served as static files from the same Express process.
 
+### Theme system
+
+All pages support light, dark, and auto (system default) themes via a `ThemeToggle` component in each page's nav bar. The active theme is persisted to `localStorage` under `flowshift_theme`. Auto mode reads `prefers-color-scheme` and updates dynamically when the system preference changes.
+
+A FOUC-prevention inline script in `index.html` applies the correct theme class to `<html>` before React mounts, so there is no flash of the wrong theme on load.
+
+### Pages
+
 | Page | Path | Description |
 |---|---|---|
 | Auth | `/auth` | Register · Sign In · "Forgot your API key?" recovery form |
@@ -296,6 +304,10 @@ The React SPA is built by Vite and served as static files from the same Express 
 | Recover | `/recover?token=<uuid>` | Exchanges a recovery token for a new API key, auto-signs in |
 
 The run detail page polls `GET /api/runs/:id` every 3 seconds while the run is in-flight, stopping automatically after 10 minutes and showing a manual refresh button.
+
+### Chat assistant
+
+A floating `ChatWidget` is available on all authenticated pages. It opens a full-viewport-height panel anchored to the bottom-right corner and lets users ask questions about their runs or how to use FlowShift. The panel renders assistant responses as markdown.
 
 ---
 
@@ -321,6 +333,15 @@ npm run dev
 # Proxies /api, /auth, and /slack to localhost:8080 automatically
 cd frontend && npm run dev
 ```
+
+### Running tests
+
+```bash
+# Frontend test suite (Vitest + jsdom)
+cd frontend && npm test
+```
+
+The frontend suite covers TypeScript type generation helpers, the `useTheme` hook (initial state, localStorage persistence, dark class toggling, auto mode with system preference), the `ThemeToggle` component (rendering, click handlers, active state), and `NewRunPage` form validation.
 
 ---
 
