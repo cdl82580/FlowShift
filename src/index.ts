@@ -9,6 +9,7 @@ import { initDb } from './db';
 import { checkAndUpdateModel } from './services/modelCheck';
 import usersRouter from './routes/users';
 import runsRouter  from './routes/runs';
+import chatRouter  from './routes/chat';
 import authRouter  from './routes/auth';
 import slackRouter from './routes/slack';
 
@@ -95,6 +96,17 @@ app.get('/health', async (_req, res) => {
 app.use('/auth',      authRouter);
 app.use('/api/users', registerLimiter, usersRouter);
 app.use('/api/runs',  runsLimiter,     runsRouter);
+
+/** Chat: 60/hr per API key */
+const chatLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => (req.headers['x-api-key'] as string) || req.ip || 'unknown',
+  message: tooManyRequests,
+});
+app.use('/api/chat', chatLimiter, chatRouter);
 
 // ── Internal model-check endpoint (manual trigger) ───────────────────────────
 app.post('/internal/model-check', express.json(), (req: express.Request, res: express.Response): void => {

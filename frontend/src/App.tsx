@@ -4,6 +4,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { NewRunPage } from './pages/NewRunPage';
 import { RunDetailPage } from './pages/RunDetailPage';
 import { RecoverPage } from './pages/RecoverPage';
+import { ChatWidget } from './components/ChatWidget';
 
 function isAuthenticated(): boolean {
   try {
@@ -29,6 +30,7 @@ export default function App() {
         <Route path="/runs/:id" element={<Guard><RunDetailPage /></Guard>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <ChatWidget />
     </BrowserRouter>
   );
 }

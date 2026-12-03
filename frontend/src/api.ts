@@ -62,4 +62,11 @@ export const api = {
     request<{ api_key: string; id: string; email: string; name: string | null }>(
       `/users/recover/${token}`
     ),
+
+  chat: (messages: { role: 'user' | 'assistant'; content: string }[]) =>
+    request<{ message: string }>('/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages }),
+    }),
 };

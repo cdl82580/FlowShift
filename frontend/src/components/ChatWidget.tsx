@@ -1,0 +1,178 @@
+import { useState, useRef, useEffect } from 'react';
+import { api } from '../api';
+
+type Message = { role: 'user' | 'assistant'; content: string };
+
+function isAuthenticated(): boolean {
+  try {
+    const auth = JSON.parse(localStorage.getItem('flowshift_auth') || '{}');
+    return !!(auth.apiKey && auth.userId);
+  } catch {
+    return false;
+  }
+}
+
+export function ChatWidget() {
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (open) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+      inputRef.current?.focus();
+    }
+  }, [open, messages]);
+
+  if (!isAuthenticated()) return null;
+
+  async function send() {
+    const text = input.trim();
+    if (!text || loading) return;
+    const next: Message[] = [...messages, { role: 'user', content: text }];
+    setMessages(next);
+    setInput('');
+    setLoading(true);
+    try {
+      const { message } = await api.chat(next);
+      setMessages([...next, { role: 'assistant', content: message }]);
+    } catch (err) {
+      setMessages([...next, { role: 'assistant', content: 'Sorry, something went wrong. Please try again.' }]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function onKey(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      void send();
+    }
+  }
+
+  return (
+    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+      {/* Chat panel */}
+      {open && (
+        <div className="w-80 sm:w-96 h-[480px] flex flex-col rounded-2xl border border-white/10 bg-slate-900 shadow-2xl shadow-black/40 overflow-hidden">
+          {/* Header */}
+          <div className="flex items-center justify-between px-4 py-3 border-b border-white/8 bg-slate-800/60">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full bg-indigo-400" />
+              <span className="text-sm font-semibold text-slate-200">FlowShift Assistant</span>
+            </div>
+            <button
+              onClick={() => setOpen(false)}
+              className="text-slate-500 hover:text-slate-300 transition-colors"
+              aria-label="Close chat"
+            >
+              <svg className="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 4L4 12M4 4l8 8" />
+              </svg>
+            </button>
+          </div>
+
+          {/* Messages */}
+          <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+            {messages.length === 0 && (
+              <div className="text-center pt-8">
+                <div className="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/20 flex items-center justify-center mx-auto mb-3">
+                  <svg className="w-5 h-5 text-indigo-400" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.84 8.84 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clipRule="evenodd" />
+                  </svg>
+                </div>
+                <p className="text-slate-400 text-sm">Ask about your runs or how to use FlowShift.</p>
+                <div className="mt-4 flex flex-col gap-2">
+                  {['Show my recent runs', 'How do I migrate from n8n to Make?', 'What file types can I upload?'].map(q => (
+                    <button
+                      key={q}
+                      onClick={() => { setInput(q); inputRef.current?.focus(); }}
+                      className="text-left text-xs text-indigo-400 hover:text-indigo-300 border border-indigo-500/20 hover:border-indigo-500/40 rounded-lg px-3 py-2 transition-colors bg-indigo-500/5"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {messages.map((m, i) => (
+              <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div
+                  className={`max-w-[85%] rounded-xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap ${
+                    m.role === 'user'
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-slate-800 text-slate-300 border border-white/5'
+                  }`}
+                >
+                  {m.content}
+                </div>
+              </div>
+            ))}
+
+            {loading && (
+              <div className="flex justify-start">
+                <div className="bg-slate-800 border border-white/5 rounded-xl px-3 py-2">
+                  <div className="flex gap-1 items-center h-4">
+                    <span className="w-1.5 h-1.5 bg-slate-500 rounded-full animate-bounce [animation-delay:0ms]" />
+                    <span className="w-1.5 h-1.5 bg-slate-500 rounded-full animate-bounce [animation-delay:150ms]" />
+                    <span className="w-1.5 h-1.5 bg-slate-500 rounded-full animate-bounce [animation-delay:300ms]" />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div ref={bottomRef} />
+          </div>
+
+          {/* Input */}
+          <div className="px-3 pb-3 pt-2 border-t border-white/8">
+            <div className="flex gap-2 items-end bg-slate-800 rounded-xl border border-white/8 px-3 py-2">
+              <textarea
+                ref={inputRef}
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                onKeyDown={onKey}
+                placeholder="Ask anything…"
+                rows={1}
+                className="flex-1 bg-transparent text-slate-200 placeholder-slate-500 text-sm resize-none outline-none max-h-24"
+                style={{ fieldSizing: 'content' } as React.CSSProperties}
+              />
+              <button
+                onClick={() => void send()}
+                disabled={!input.trim() || loading}
+                className="shrink-0 w-7 h-7 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
+                aria-label="Send"
+              >
+                <svg className="w-3.5 h-3.5 text-white" viewBox="0 0 16 16" fill="currentColor">
+                  <path d="M1.5 1.5l13 6.5-13 6.5V9.5l9-3-9-3V1.5z" />
+                </svg>
+              </button>
+            </div>
+            <p className="text-slate-600 text-xs text-center mt-1.5">Enter to send · Shift+Enter for newline</p>
+          </div>
+        </div>
+      )}
+
+      {/* Bubble button */}
+      <button
+        onClick={() => setOpen(o => !o)}
+        className="w-12 h-12 rounded-full bg-indigo-600 hover:bg-indigo-500 shadow-lg shadow-indigo-900/40 flex items-center justify-center transition-all hover:scale-105 active:scale-95"
+        aria-label="Open assistant"
+      >
+        {open ? (
+          <svg className="w-5 h-5 text-white" viewBox="0 0 20 20" fill="currentColor">
+            <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+          </svg>
+        ) : (
+          <svg className="w-5 h-5 text-white" viewBox="0 0 20 20" fill="currentColor">
+            <path fillRule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.84 8.84 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clipRule="evenodd" />
+          </svg>
+        )}
+      </button>
+    </div>
+  );
+}
