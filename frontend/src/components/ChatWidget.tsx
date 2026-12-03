@@ -158,7 +158,7 @@ export function ChatWidget() {
 
           {/* Input */}
           <div className="px-3 pb-3 pt-2 border-t border-slate-200 dark:border-white/8">
-            <div className="flex gap-2 items-end bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-white/8 px-3 py-2">
+            <div className="flex gap-2 items-center bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-white/8 px-3 py-2">
               <textarea
                 ref={inputRef}
                 value={input}
@@ -166,7 +166,7 @@ export function ChatWidget() {
                 onKeyDown={onKey}
                 placeholder="Ask anything…"
                 rows={1}
-                className="flex-1 bg-transparent text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 text-sm resize-none outline-none max-h-24"
+                className="flex-1 bg-transparent text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 text-sm resize-none outline-none max-h-24 py-0 leading-5"
                 style={{ fieldSizing: 'content' } as React.CSSProperties}
               />
               <button
