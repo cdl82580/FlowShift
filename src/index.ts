@@ -25,7 +25,7 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc:  ["'self'"],
-      scriptSrc:   ["'self'"],
+      scriptSrc:   ["'self'", "'sha256-9rYfX7PhcqEu5pgtpE6ovIEauyNBY7tdXRNJ6uiWzNE='"],
       styleSrc:    ["'self'", "'unsafe-inline'"],
       imgSrc:      ["'self'", "data:"],
       connectSrc:  ["'self'"],
