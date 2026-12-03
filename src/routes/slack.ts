@@ -15,7 +15,7 @@ import { v4 as uuidv4 } from 'uuid';
 import express from 'express';
 import { getDb } from '../db';
 import { config } from '../config';
-import { VALID_PLATFORMS } from '../services/claude';
+import { VALID_PLATFORMS, CODE_LANGS } from '../services/claude';
 import { getActiveModel } from '../services/modelCheck';
 import {
   verifySlackSignature,
@@ -455,6 +455,11 @@ router.post('/interactions', requireSlackSignature, async (req: Request, res: Re
   if (source && source === destination) {
     await slack.chat.postMessage({ channel: channelId,
       text: '❌ Source and destination cannot be the same platform.' });
+    return;
+  }
+  if (source && CODE_LANGS.has(source as never) && CODE_LANGS.has(destination as never)) {
+    await slack.chat.postMessage({ channel: channelId,
+      text: '❌ Source and destination cannot both be programming languages.' });
     return;
   }
 
