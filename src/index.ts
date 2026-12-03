@@ -108,10 +108,21 @@ const chatLimiter = rateLimit({
 });
 app.use('/api/chat', chatLimiter, chatRouter);
 
+/** Internal model-check: 10/hr per IP, on top of the secret check below */
+const internalLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: tooManyRequests,
+});
+
 // ── Internal model-check endpoint (manual trigger) ───────────────────────────
-app.post('/internal/model-check', express.json(), (req: express.Request, res: express.Response): void => {
+// Requires MODEL_CHECK_SECRET to be set — unlike every other optional feature
+// flag, an unset secret here must disable the route, not leave it open.
+app.post('/internal/model-check', internalLimiter, express.json(), (req: express.Request, res: express.Response): void => {
   const secret = config.modelCheckSecret;
-  if (secret && req.headers['x-internal-secret'] !== secret) {
+  if (!secret || req.headers['x-internal-secret'] !== secret) {
     res.status(401).json({ error: 'Unauthorized' });
     return;
   }

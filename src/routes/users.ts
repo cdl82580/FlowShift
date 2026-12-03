@@ -126,8 +126,10 @@ router.post('/recover', recoverLimiter, async (req: Request, res: Response) => {
   return res.json(neutral);
 });
 
-// GET /api/users/recover/:token — exchange token for new API key
-router.get('/recover/:token', async (req: Request, res: Response) => {
+// POST /api/users/recover/:token — exchange token for new API key
+// (POST, not GET: the token is a single-use secret and shouldn't sit in a URL
+// that ends up in browser history or server/proxy access logs)
+router.post('/recover/:token', async (req: Request, res: Response) => {
   const { token } = req.params;
   const db = getDb();
 

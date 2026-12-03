@@ -52,11 +52,10 @@ export async function getOrCreateUserFolder(
 
   const folderId = folder.data.id!;
 
-  await drive.permissions.create({
-    fileId: folderId,
-    requestBody: { role: 'reader', type: 'anyone' },
-  });
-
+  // Deliberately NOT shared "anyone with the link" — this folder holds every
+  // run the user has ever created. Only the per-run folder below (the one
+  // actually linked from emails/Slack/the app) is made link-shareable, so a
+  // leaked run link can't be used to browse to the user's other runs.
   return {
     folderId,
     folderUrl: `https://drive.google.com/drive/folders/${folderId}`,
@@ -79,6 +78,10 @@ export async function createRunFolder(
 
   const folderId = folder.data.id!;
 
+  // This is the folder whose link actually gets handed out (email, Slack,
+  // the run detail page), so it's the one scoped to "anyone with the link" —
+  // readable by whoever has this specific link, but its private parent means
+  // that link can't be used to discover the user's other runs.
   await drive.permissions.create({
     fileId: folderId,
     requestBody: { role: 'reader', type: 'anyone' },
