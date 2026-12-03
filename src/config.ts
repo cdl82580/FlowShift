@@ -15,7 +15,7 @@ export const config = {
 
   // ── Optional — Claude model tuning (sensible defaults) ────────────────────
   claudeModel: process.env.CLAUDE_MODEL || 'claude-opus-4-8',
-  maxTokens: parseInt(process.env.MAX_TOKENS || '8192', 10),
+  maxTokens: parseInt(process.env.MAX_TOKENS || '32768', 10),
 
   // ── Optional — Rate limits ────────────────────────────────────────────────
   maxRunsPerHour: parseInt(process.env.MAX_RUNS_PER_HOUR || '20', 10),

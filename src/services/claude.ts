@@ -45,9 +45,8 @@ export async function generateMigrationPlaybook(submission: Submission): Promise
     messages: [{ role: 'user', content: buildPrompt(submission) }],
   });
 
-  const rawOutput = response.content.length > 0 && response.content[0].type === 'text'
-    ? response.content[0].text
-    : '';
+  const textBlock = response.content.find((b): b is Anthropic.TextBlock => b.type === 'text');
+  const rawOutput = textBlock?.text ?? '';
 
   if (!rawOutput) {
     throw new Error(`Model returned empty content (model=${activeModel}, stop_reason=${response.stop_reason})`);
