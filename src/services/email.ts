@@ -1,10 +1,28 @@
 import { config } from '../config';
 
-export async function sendEmail(to: string, subject: string, html: string): Promise<void> {
+interface Attachment {
+  filename: string;
+  content: string; // base64-encoded
+}
+
+export async function sendEmail(
+  to: string,
+  subject: string,
+  html: string,
+  attachments?: Attachment[]
+): Promise<void> {
   if (!config.resendApiKey) {
     console.log(`[EMAIL] No RESEND_API_KEY — would send "${subject}" to ${to}`);
     return;
   }
+
+  const body: Record<string, unknown> = {
+    from: `FlowShift <${config.fromEmail}>`,
+    to: [to],
+    subject,
+    html,
+  };
+  if (attachments?.length) body.attachments = attachments;
 
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -12,12 +30,7 @@ export async function sendEmail(to: string, subject: string, html: string): Prom
       Authorization: `Bearer ${config.resendApiKey}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      from: `FlowShift <${config.fromEmail}>`,
-      to: [to],
-      subject,
-      html,
-    }),
+    body: JSON.stringify(body),
   });
 
   if (!res.ok) {

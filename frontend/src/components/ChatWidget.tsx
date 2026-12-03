@@ -71,15 +71,29 @@ export function ChatWidget() {
               <div className="w-2 h-2 rounded-full bg-indigo-400" />
               <span className="text-sm font-semibold text-slate-200">FlowShift Assistant</span>
             </div>
-            <button
-              onClick={() => setOpen(false)}
-              className="text-slate-500 hover:text-slate-300 transition-colors"
-              aria-label="Close chat"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 4L4 12M4 4l8 8" />
-              </svg>
-            </button>
+            <div className="flex items-center gap-1">
+              {messages.length > 0 && (
+                <button
+                  onClick={() => setMessages([])}
+                  className="text-slate-500 hover:text-slate-300 transition-colors p-0.5"
+                  aria-label="Clear chat"
+                  title="Clear chat"
+                >
+                  <svg className="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M2 4h12M5 4V3a1 1 0 011-1h4a1 1 0 011 1v1M6.5 7v5M9.5 7v5M3 4l1 8.5a1 1 0 001 .5h6a1 1 0 001-.5L13 4"/>
+                  </svg>
+                </button>
+              )}
+              <button
+                onClick={() => setOpen(false)}
+                className="text-slate-500 hover:text-slate-300 transition-colors"
+                aria-label="Close chat"
+              >
+                <svg className="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M12 4L4 12M4 4l8 8" />
+                </svg>
+              </button>
+            </div>
           </div>
 
           {/* Messages */}
