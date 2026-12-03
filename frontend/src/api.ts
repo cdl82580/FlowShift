@@ -60,7 +60,8 @@ export const api = {
 
   redeemRecovery: (token: string) =>
     request<{ api_key: string; id: string; email: string; name: string | null }>(
-      `/users/recover/${token}`
+      `/users/recover/${token}`,
+      { method: 'POST' }
     ),
 
   chat: (messages: { role: 'user' | 'assistant'; content: string }[]) =>

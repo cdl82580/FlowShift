@@ -11,9 +11,9 @@ vi.mock('../../src/config', () => ({
 }));
 
 vi.mock('@anthropic-ai/sdk', () => ({
-  default: vi.fn().mockImplementation(() => ({
-    models: { list: mockModelsList },
-  })),
+  default: vi.fn().mockImplementation(function () {
+    return { models: { list: mockModelsList } };
+  }),
 }));
 
 import { checkAndUpdateModel } from '../../src/services/modelCheck';
