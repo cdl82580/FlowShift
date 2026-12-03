@@ -61,7 +61,7 @@ const tooManyRequests = { error: 'Too many requests — please slow down.' };
 /** Run creation: 20/hr keyed on X-API-Key, plain IP fallback (no IPv6 issue) */
 const runsLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
-  max: 20,
+  max: config.maxRunsPerHour,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {

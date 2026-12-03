@@ -17,6 +17,9 @@ export const config = {
   claudeModel: process.env.CLAUDE_MODEL || 'claude-opus-4-8',
   maxTokens: parseInt(process.env.MAX_TOKENS || '8192', 10),
 
+  // ── Optional — Rate limits ────────────────────────────────────────────────
+  maxRunsPerHour: parseInt(process.env.MAX_RUNS_PER_HOUR || '20', 10),
+
   // ── Optional — Email recovery via Resend (recovery flow disabled if unset) ─
   resendApiKey: process.env.RESEND_API_KEY || '',
   fromEmail:    process.env.FROM_EMAIL    || 'noreply@flowshift.io',
