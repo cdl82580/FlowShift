@@ -40,7 +40,8 @@ function parseOpusVersion(modelId: string): [number, number] | null {
 function isNewer(candidate: string, current: string): boolean {
   const c = parseOpusVersion(candidate);
   const cur = parseOpusVersion(current);
-  if (!c || !cur) return false;
+  if (!c) return false;
+  if (!cur) return true;  // current isn't a versioned opus — always upgrade
   if (c[0] !== cur[0]) return c[0] > cur[0];
   return c[1] > cur[1];
 }

@@ -37,6 +37,7 @@ export async function generateMigrationPlaybook(submission: Submission): Promise
     : `You are Flowshift, an expert automation consultant with deep knowledge of n8n, Make, Zapier, Tray.io, Boomi, Workato, Celigo, Power Automate, Python, JavaScript, and TypeScript. You specialize in building workflows and scripts from scratch. When the destination is a programming language, generate complete, runnable code. When the destination is an iPaaS platform, provide functional import files (JSON) whenever technically possible.`;
 
   const activeModel = await getActiveModel();
+  console.log(`[claude] Generating playbook with model=${activeModel}`);
   const response = await getClient().messages.create({
     model: activeModel,
     max_tokens: config.maxTokens,
@@ -44,7 +45,14 @@ export async function generateMigrationPlaybook(submission: Submission): Promise
     messages: [{ role: 'user', content: buildPrompt(submission) }],
   });
 
-  const rawOutput = response.content[0].type === 'text' ? response.content[0].text : '';
+  const rawOutput = response.content.length > 0 && response.content[0].type === 'text'
+    ? response.content[0].text
+    : '';
+
+  if (!rawOutput) {
+    throw new Error(`Model returned empty content (model=${activeModel}, stop_reason=${response.stop_reason})`);
+  }
+
   return parseOutput(rawOutput, submission);
 }
 
