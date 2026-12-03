@@ -4,6 +4,7 @@ frontend/dist
 dist
 .git
 *.md
+!README.md
 .env
 .env.*
 .DS_Store
