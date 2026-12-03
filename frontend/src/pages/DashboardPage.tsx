@@ -5,6 +5,10 @@ import type { RunSummary } from '../types';
 import { PLATFORM_COLORS } from '../types';
 import { Logo } from '../components/Logo';
 
+function parseUtcDate(s: string): Date {
+  return new Date(s.replace(' ', 'T') + 'Z');
+}
+
 function getAuth() {
   try { return JSON.parse(localStorage.getItem('flowshift_auth') || '{}'); }
   catch { return {}; }
@@ -221,14 +225,14 @@ export function DashboardPage() {
                       </span>
                     )}
                     <span className="text-slate-700 text-xs sm:hidden">
-                      {new Date(run.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                      {parseUtcDate(run.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                     </span>
                   </div>
                 </div>
                 {/* Right */}
                 <div className="flex items-center gap-3 shrink-0 ml-3">
                   <span className="text-slate-600 text-xs hidden sm:block">
-                    {new Date(run.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                    {parseUtcDate(run.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                   </span>
                   {run.gdrive_run_folder_url && (
                     <a
