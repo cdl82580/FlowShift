@@ -23,6 +23,7 @@ RUN npm ci --omit=dev
 
 COPY --from=api-builder  /app/dist       ./dist
 COPY --from=frontend-builder /frontend/dist ./public
+COPY README.md ./
 
 RUN mkdir -p /data
 

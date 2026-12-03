@@ -1,8 +1,20 @@
 import { Router, Request, Response } from 'express';
 import Anthropic from '@anthropic-ai/sdk';
+import fs from 'fs';
+import path from 'path';
 import { requireApiKey, AuthedRequest } from '../auth';
 import { getDb } from '../db';
 import { config } from '../config';
+
+function loadReadme(): string {
+  try {
+    return fs.readFileSync(path.join(__dirname, '..', '..', 'README.md'), 'utf-8');
+  } catch {
+    return '';
+  }
+}
+
+const README = loadReadme();
 
 const router = Router();
 const anthropic = new Anthropic({ apiKey: config.anthropicApiKey });
@@ -50,7 +62,7 @@ Code: Python, JavaScript, TypeScript
 - The import file (when present) can usually be imported directly into the destination platform
 - Email delivery of the playbook is available on the run detail page
 
-Use the tools to look up the user's run history when asked. Keep answers short. If asked about something unrelated to FlowShift, politely redirect.`;
+Use the tools to look up the user's run history when asked. Keep answers short. If asked about something unrelated to FlowShift, politely redirect.${README ? `\n\n---\n\n## Full Project Reference (README)\n\n${README}` : ''}`;
 
 const TOOLS: Anthropic.Tool[] = [
   {
