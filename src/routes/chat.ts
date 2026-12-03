@@ -95,12 +95,16 @@ const TOOLS: Anthropic.Tool[] = [
 
 router.post('/', requireApiKey, async (req: Request, res: Response): Promise<void> => {
   const { user } = req as AuthedRequest;
-  const { messages } = req.body as { messages: Anthropic.MessageParam[] };
+  const { messages, timezone } = req.body as { messages: Anthropic.MessageParam[]; timezone?: string };
 
   if (!Array.isArray(messages) || messages.length === 0) {
     res.status(400).json({ error: 'messages array required' });
     return;
   }
+
+  const tzNote = timezone
+    ? `\n\nThe user's local timezone is **${timezone}**. When mentioning any date or time, always show both the UTC time and the equivalent local time (e.g. "Dec 3, 2026 at 7:30 PM UTC / 2:30 PM EST").`
+    : '';
 
   const db = getDb();
   const current: Anthropic.MessageParam[] = messages.slice(-20);
@@ -109,7 +113,7 @@ router.post('/', requireApiKey, async (req: Request, res: Response): Promise<voi
     const response = await anthropic.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 1024,
-      system: SYSTEM,
+      system: SYSTEM + tzNote,
       messages: current,
       tools: TOOLS,
     });

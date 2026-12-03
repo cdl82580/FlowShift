@@ -67,6 +67,9 @@ export const api = {
     request<{ message: string }>('/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages }),
+      body: JSON.stringify({
+        messages,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      }),
     }),
 };
