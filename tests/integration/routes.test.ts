@@ -47,6 +47,7 @@ vi.mock('../../src/services/email', () => ({
 import runsRouter from '../../src/routes/runs';
 import usersRouter from '../../src/routes/users';
 import { initDb, getDb } from '../../src/db';
+import { sendEmail } from '../../src/services/email';
 
 const app = express();
 app.use(express.json());
@@ -55,10 +56,33 @@ app.use('/api/users', usersRouter);
 
 beforeAll(async () => {
   await initDb();
+  const db = getDb();
   // Seed the test user used by the requireApiKey mock (satisfies FK constraint)
-  await getDb().execute({
+  await db.execute({
     sql: 'INSERT OR IGNORE INTO users (id, email, name, api_key) VALUES (?, ?, ?, ?)',
     args: ['test-user-id', 'test@example.com', null, 'test-api-key'],
+  });
+  // Seed a completed run for email endpoint tests
+  await db.execute({
+    sql: `INSERT OR IGNORE INTO runs
+            (id, user_id, source, destination, status, playbook_text)
+          VALUES (?, ?, ?, ?, ?, ?)`,
+    args: [
+      'email-run-with-playbook', 'test-user-id', 'Make', 'n8n', 'completed',
+      '# My Playbook\n\nStep 1: Do something.\n\nStep 2: Do something else.',
+    ],
+  });
+  await db.execute({
+    sql: `INSERT OR IGNORE INTO runs
+            (id, user_id, destination, status)
+          VALUES (?, ?, ?, ?)`,
+    args: ['email-run-no-playbook', 'test-user-id', 'Zapier', 'completed'],
+  });
+  await db.execute({
+    sql: `INSERT OR IGNORE INTO runs
+            (id, user_id, destination, status)
+          VALUES (?, ?, ?, ?)`,
+    args: ['email-run-pending', 'test-user-id', 'Make', 'pending'],
   });
 });
 
@@ -223,5 +247,58 @@ describe('POST /api/users — registration', () => {
       .send({ email: 'MixedCase@Example.COM' });
     expect(res.status).toBe(201);
     expect(res.body.email).toBe('mixedcase@example.com');
+  });
+});
+
+// ── POST /api/runs/:id/email ──────────────────────────────────────────────────
+
+describe('POST /api/runs/:id/email', () => {
+  beforeEach(() => vi.mocked(sendEmail).mockClear());
+
+  it('returns 404 for a run that does not exist', async () => {
+    const res = await request(app).post('/api/runs/nonexistent-run-id/email');
+    expect(res.status).toBe(404);
+  });
+
+  it('returns 400 when the run is not completed', async () => {
+    const res = await request(app).post('/api/runs/email-run-pending/email');
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/not completed/i);
+  });
+
+  it('calls sendEmail and returns 200 for a completed run', async () => {
+    const res = await request(app).post('/api/runs/email-run-with-playbook/email');
+    expect(res.status).toBe(200);
+    expect(vi.mocked(sendEmail)).toHaveBeenCalledOnce();
+  });
+
+  it('attaches an HTML file when run has playbook_text', async () => {
+    await request(app).post('/api/runs/email-run-with-playbook/email');
+    const [, , , attachments] = vi.mocked(sendEmail).mock.calls[0];
+    expect(attachments).toHaveLength(1);
+    expect(attachments![0].filename).toMatch(/\.html$/);
+    // Attachment content is base64-encoded HTML
+    const decoded = Buffer.from(attachments![0].content, 'base64').toString('utf-8');
+    expect(decoded).toContain('<!DOCTYPE html>');
+    expect(decoded).toContain('My Playbook');
+  });
+
+  it('attachment filename uses platform names (lowercase, hyphenated)', async () => {
+    await request(app).post('/api/runs/email-run-with-playbook/email');
+    const [, , , attachments] = vi.mocked(sendEmail).mock.calls[0];
+    expect(attachments![0].filename).toBe('flowshift-make-to-n8n.html');
+  });
+
+  it('sends no attachment when run has no playbook_text', async () => {
+    const res = await request(app).post('/api/runs/email-run-no-playbook/email');
+    expect(res.status).toBe(200);
+    const [, , , attachments] = vi.mocked(sendEmail).mock.calls[0];
+    expect(attachments).toBeUndefined();
+  });
+
+  it('email body mentions the HTML attachment', async () => {
+    await request(app).post('/api/runs/email-run-with-playbook/email');
+    const [, , html] = vi.mocked(sendEmail).mock.calls[0];
+    expect(html).toMatch(/attached/i);
   });
 });

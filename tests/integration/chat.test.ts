@@ -159,6 +159,35 @@ describe('POST /api/chat — happy paths', () => {
   });
 });
 
+// ── POST /api/chat — timezone injection ──────────────────────────────────────
+
+describe('POST /api/chat — timezone injection', () => {
+  it('injects timezone into system prompt when provided', async () => {
+    mockCreate.mockResolvedValueOnce(textResponse('Here is some info.'));
+
+    await request(app)
+      .post('/api/chat')
+      .send({
+        messages: [{ role: 'user', content: 'What time is it?' }],
+        timezone: 'America/New_York',
+      });
+
+    const system: string = mockCreate.mock.calls[0][0].system;
+    expect(system).toContain('America/New_York');
+  });
+
+  it('does not add timezone note when timezone field is absent', async () => {
+    mockCreate.mockResolvedValueOnce(textResponse('No tz.'));
+
+    await request(app)
+      .post('/api/chat')
+      .send({ messages: [{ role: 'user', content: 'Hello' }] });
+
+    const system: string = mockCreate.mock.calls[0][0].system;
+    expect(system).not.toContain('local timezone');
+  });
+});
+
 // ── POST /api/chat — access control (negative) ────────────────────────────────
 
 describe('POST /api/chat — access control', () => {
