@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { api } from '../api';
 import { PLATFORMS, PLATFORM_COLORS, CODE_LANGS } from '../types';
 import { MarkdownEditor } from '../components/MarkdownEditor';
+import { ThemeToggle } from '../components/ThemeToggle';
 
 function PlatformBtn({ name, selected, onClick }: { name: string; selected: boolean; onClick: () => void }) {
   const cfg = PLATFORM_COLORS[name as keyof typeof PLATFORM_COLORS];
@@ -13,7 +14,7 @@ function PlatformBtn({ name, selected, onClick }: { name: string; selected: bool
       className={`relative px-4 py-3 rounded-xl text-sm font-semibold border transition-all ${
         selected
           ? `${cfg.bg} ${cfg.text} border-current/20 ring-1 ring-current/15 shadow-sm`
-          : 'bg-slate-900 text-slate-400 border-white/8 hover:border-white/20 hover:text-slate-300'
+          : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-white/8 hover:border-slate-400 dark:hover:border-white/20 hover:text-slate-700 dark:hover:text-slate-300'
       }`}
     >
       {selected && <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-current opacity-80" />}
@@ -36,9 +37,6 @@ export function NewRunPage() {
   const [dragOver, setDragOver]         = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Read file immediately on drop/select using two strategies:
-  // 1. readAsArrayBuffer + TextDecoder (avoids encoding issues)
-  // 2. readAsText fallback
   function ingestFile(f: File) {
     setFileName(f.name);
     setFileContent(null);
@@ -67,7 +65,7 @@ export function NewRunPage() {
 
     const r1 = new FileReader();
     r1.onload = (ev) => setFileContent((ev.target?.result as string) ?? '');
-    r1.onerror = () => tryArrayBuffer();   // first attempt failed → try buffer
+    r1.onerror = () => tryArrayBuffer();
     r1.readAsText(f, 'UTF-8');
   }
 
@@ -107,16 +105,13 @@ export function NewRunPage() {
     e.preventDefault();
     setDragOver(false);
 
-    // Prefer FileSystem API — it acquires a proper security-scoped bookmark on
-    // macOS/Safari, which avoids permission errors on files with emoji filenames
-    // or files from restricted locations.
     const dtItem = e.dataTransfer.items?.[0];
     if (dtItem?.kind === 'file') {
       const entry = dtItem.webkitGetAsEntry?.();
       if (entry?.isFile) {
         (entry as FileSystemFileEntry).file(
           (f) => ingestFile(f),
-          () => fallbackRead(e),   // FileSystem API failed → try legacy path
+          () => fallbackRead(e),
         );
         return;
       }
@@ -133,39 +128,42 @@ export function NewRunPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950">
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-950">
       {/* Nav */}
-      <header className="sticky top-0 z-20 border-b border-white/5 bg-slate-950/80 backdrop-blur-sm">
+      <header className="sticky top-0 z-20 border-b border-slate-200 dark:border-white/5 bg-white/80 dark:bg-slate-950/80 backdrop-blur-sm">
         <div className="max-w-3xl mx-auto px-6 h-14 flex items-center gap-3 text-sm">
-          <Link to="/" className="text-slate-500 hover:text-slate-300 transition-colors">
+          <Link to="/" className="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
           </Link>
-          <span className="text-slate-600">Dashboard</span>
-          <svg className="w-3.5 h-3.5 text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <span className="text-slate-400 dark:text-slate-600">Dashboard</span>
+          <svg className="w-3.5 h-3.5 text-slate-300 dark:text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
           </svg>
-          <span className="text-white font-medium">New Migration</span>
+          <span className="text-slate-900 dark:text-white font-medium">New Migration</span>
+          <div className="ml-auto">
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
       <main className="max-w-3xl mx-auto px-6 py-10">
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-white">New Migration</h1>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">New Migration</h1>
           <p className="text-slate-500 text-sm mt-1">Select platforms, describe the workflow, and get a full playbook.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-8">
           {/* Source */}
           <div>
-            <label className="block text-sm font-semibold text-white mb-1">
+            <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-1">
               Source Platform
               <span className="ml-2 text-slate-500 font-normal text-xs">optional — skip for a build guide</span>
-              {source && <span className="ml-2 font-normal text-indigo-400">→ {source}</span>}
+              {source && <span className="ml-2 font-normal text-indigo-600 dark:text-indigo-400">→ {source}</span>}
             </label>
-            <p className="text-slate-600 text-xs mb-3">
-              No source? FlowShift will generate a <span className="text-slate-400">Build Guide</span> for the destination platform instead.
+            <p className="text-slate-500 dark:text-slate-600 text-xs mb-3">
+              No source? FlowShift will generate a <span className="text-slate-600 dark:text-slate-400">Build Guide</span> for the destination platform instead.
             </p>
             <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
               {PLATFORMS.map(p => (
@@ -176,10 +174,10 @@ export function NewRunPage() {
 
           {/* Destination */}
           <div>
-            <label className="block text-sm font-semibold text-white mb-3">
+            <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-3">
               Destination Platform
-              <span className="ml-2 text-red-400 font-normal text-xs">required</span>
-              {destination && <span className="ml-2 font-normal text-indigo-400">→ {destination}</span>}
+              <span className="ml-2 text-red-500 dark:text-red-400 font-normal text-xs">required</span>
+              {destination && <span className="ml-2 font-normal text-indigo-600 dark:text-indigo-400">→ {destination}</span>}
             </label>
             <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
               {PLATFORMS.map(p => (
@@ -190,7 +188,7 @@ export function NewRunPage() {
 
           {/* Description */}
           <div>
-            <label className="block text-sm font-semibold text-white mb-2">
+            <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2">
               Workflow Description
               <span className="text-slate-500 font-normal ml-2 text-xs">optional if file uploaded · markdown supported</span>
             </label>
@@ -204,7 +202,7 @@ export function NewRunPage() {
 
           {/* File upload */}
           <div>
-            <label className="block text-sm font-semibold text-white mb-2">
+            <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2">
               Workflow File
               <span className="text-slate-500 font-normal ml-2">optional if description provided</span>
             </label>
@@ -216,7 +214,7 @@ export function NewRunPage() {
               className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all select-none ${
                 dragOver  ? 'border-indigo-500    bg-indigo-500/5'
                 : fileName ? 'border-emerald-500/50 bg-emerald-500/5'
-                           : 'border-white/8 hover:border-white/20 bg-slate-900/50'
+                           : 'border-slate-300 dark:border-white/8 hover:border-slate-400 dark:hover:border-white/20 bg-white dark:bg-slate-900/50'
               }`}
             >
               <input
@@ -228,32 +226,32 @@ export function NewRunPage() {
               />
               {fileName ? (
                 <div>
-                  <p className="text-emerald-400 font-medium text-sm">
+                  <p className="text-emerald-600 dark:text-emerald-400 font-medium text-sm">
                     {fileContent ? `✓ ${fileName}` : `⏳ Reading ${fileName}…`}
                   </p>
                   <button type="button" onClick={ev => { ev.stopPropagation(); clearFile(); }}
-                    className="text-slate-600 hover:text-slate-400 text-xs mt-1 transition-colors underline">
+                    className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-400 text-xs mt-1 transition-colors underline">
                     Remove
                   </button>
                 </div>
               ) : (
                 <>
-                  <svg className="w-8 h-8 text-slate-600 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="w-8 h-8 text-slate-400 dark:text-slate-600 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                   </svg>
-                  <p className="text-slate-400 text-sm">Drag & drop or <span className="text-indigo-400 underline">browse</span></p>
-                  <p className="text-slate-600 text-xs mt-1">JSON · YAML · XML · TXT · PY · JS · TS (max 10 MB)</p>
+                  <p className="text-slate-500 dark:text-slate-400 text-sm">Drag & drop or <span className="text-indigo-600 dark:text-indigo-400 underline">browse</span></p>
+                  <p className="text-slate-400 dark:text-slate-600 text-xs mt-1">JSON · YAML · XML · TXT · PY · JS · TS (max 10 MB)</p>
                 </>
               )}
             </div>
           </div>
 
-          {/* Paste fallback — auto-opens on NotReadableError, also manually available */}
+          {/* Paste fallback */}
           {(showPaste || pasteContent) ? (
-            <div className="border border-white/8 rounded-xl bg-slate-900/60 px-5 py-4">
-              <label className="block text-sm font-semibold text-white mb-2">
+            <div className="border border-slate-200 dark:border-white/8 rounded-xl bg-white dark:bg-slate-900/60 px-5 py-4">
+              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2">
                 Paste Workflow File Content
-                {pasteContent && <span className="text-emerald-400 font-normal ml-2">✓ ready</span>}
+                {pasteContent && <span className="text-emerald-600 dark:text-emerald-400 font-normal ml-2">✓ ready</span>}
               </label>
               <p className="text-slate-500 text-xs mb-3">Open the file in any text editor → Cmd+A → Cmd+C → paste here.</p>
               <textarea
@@ -261,21 +259,21 @@ export function NewRunPage() {
                 onChange={e => setPasteContent(e.target.value)}
                 placeholder='{ "name": "My Workflow", "nodes": [...] }'
                 rows={7}
-                className="w-full bg-slate-800 border border-white/8 rounded-xl px-4 py-3 text-white text-xs font-mono placeholder-slate-600 focus:outline-none focus:border-indigo-500/60 transition-colors resize-none"
+                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/8 rounded-xl px-4 py-3 text-slate-900 dark:text-white text-xs font-mono placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-indigo-500/60 transition-colors resize-none"
               />
             </div>
           ) : (
             <button
               type="button"
               onClick={() => setShowPaste(true)}
-              className="text-slate-600 hover:text-slate-400 text-xs underline transition-colors -mt-4"
+              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-400 text-xs underline transition-colors -mt-4"
             >
               Can't upload? Paste file content instead
             </button>
           )}
 
           {error && (
-            <div className="px-4 py-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm">
+            <div className="px-4 py-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-600 dark:text-red-400 text-sm">
               {error}
             </div>
           )}

@@ -62,7 +62,6 @@ export function MarkdownEditor({ value, onChange, placeholder, rows = 6 }: Props
       cursorStart = start + tool.before.length;
       cursorEnd   = cursorStart + text.length;
     } else {
-      // prefix — apply to each selected line
       const lines = (sel || tool.placeholder).split('\n');
       inserted    = lines.map(l => tool.prefix + l).join('\n');
       cursorStart = start + tool.prefix.length;
@@ -78,16 +77,16 @@ export function MarkdownEditor({ value, onChange, placeholder, rows = 6 }: Props
   }
 
   const btnBase =
-    'px-2 py-1 rounded text-xs font-mono leading-none transition-all text-slate-400 hover:text-white hover:bg-white/10';
+    'px-2 py-1 rounded text-xs font-mono leading-none transition-all text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-900/8 dark:hover:bg-white/10';
 
   return (
-    <div className="rounded-xl border border-white/8 bg-slate-900 overflow-hidden focus-within:border-indigo-500/60 transition-colors">
+    <div className="rounded-xl border border-slate-200 dark:border-white/8 bg-white dark:bg-slate-900 overflow-hidden focus-within:border-indigo-500/60 transition-colors">
 
       {/* Toolbar */}
-      <div className="flex items-center gap-0.5 px-2 py-1.5 border-b border-white/5 flex-wrap">
+      <div className="flex items-center gap-0.5 px-2 py-1.5 border-b border-slate-200 dark:border-white/5 flex-wrap">
         {TOOLS.map((tool, i) =>
           tool === 'sep'
-            ? <span key={i} className="w-px h-4 bg-white/10 mx-0.5 shrink-0" />
+            ? <span key={i} className="w-px h-4 bg-slate-200 dark:bg-white/10 mx-0.5 shrink-0" />
             : (
               <button
                 key={tool.label}
@@ -98,7 +97,7 @@ export function MarkdownEditor({ value, onChange, placeholder, rows = 6 }: Props
                   btnBase +
                   (tool.label === 'B'  ? ' font-bold'   : '') +
                   (tool.label === 'I'  ? ' italic'       : '') +
-                  (tool.label === '`' || tool.label === '```' ? ' text-indigo-300 hover:text-indigo-200' : '')
+                  (tool.label === '`' || tool.label === '```' ? ' text-indigo-600 dark:text-indigo-300 hover:text-indigo-700 dark:hover:text-indigo-200' : '')
                 }
               >
                 {tool.label}
@@ -114,15 +113,15 @@ export function MarkdownEditor({ value, onChange, placeholder, rows = 6 }: Props
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
         rows={rows}
-        className="w-full bg-transparent px-4 py-3 text-white text-sm placeholder-slate-600 focus:outline-none resize-none"
+        className="w-full bg-transparent px-4 py-3 text-slate-900 dark:text-white text-sm placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none resize-none"
       />
 
       {/* Collapsible reference */}
-      <div className="border-t border-white/5">
+      <div className="border-t border-slate-200 dark:border-white/5">
         <button
           type="button"
           onClick={() => setShowRef(v => !v)}
-          className="w-full flex items-center justify-between px-4 py-2 text-xs text-slate-600 hover:text-slate-400 transition-colors select-none"
+          className="w-full flex items-center justify-between px-4 py-2 text-xs text-slate-400 dark:text-slate-600 hover:text-slate-600 dark:hover:text-slate-400 transition-colors select-none"
         >
           <span>Markdown reference</span>
           <svg
@@ -137,7 +136,7 @@ export function MarkdownEditor({ value, onChange, placeholder, rows = 6 }: Props
           <div className="px-4 pb-4 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
             {REFERENCE.map(({ syntax, desc }) => (
               <div key={syntax} className="flex items-start gap-2.5">
-                <code className="text-indigo-300 text-xs font-mono shrink-0 bg-indigo-500/10 px-1.5 py-0.5 rounded whitespace-nowrap">
+                <code className="text-indigo-600 dark:text-indigo-300 text-xs font-mono shrink-0 bg-indigo-50 dark:bg-indigo-500/10 px-1.5 py-0.5 rounded whitespace-nowrap">
                   {syntax}
                 </code>
                 <span className="text-slate-500 text-xs leading-relaxed">{desc}</span>

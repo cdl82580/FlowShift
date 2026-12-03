@@ -4,6 +4,7 @@ import { api } from '../api';
 import type { RunSummary } from '../types';
 import { PLATFORM_COLORS } from '../types';
 import { Logo } from '../components/Logo';
+import { ThemeToggle } from '../components/ThemeToggle';
 
 function parseUtcDate(s: string): Date {
   return new Date(s.replace(' ', 'T') + 'Z');
@@ -28,18 +29,18 @@ function ApiKeyBanner() {
   }
 
   return (
-    <div className="mb-6 flex items-center gap-3 px-4 py-3 bg-slate-900 border border-white/5 rounded-xl text-sm">
+    <div className="mb-6 flex items-center gap-3 px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-xl text-sm">
       <span className="text-slate-500 shrink-0">API Key</span>
-      <code className="flex-1 font-mono text-xs text-slate-400 truncate">
+      <code className="flex-1 font-mono text-xs text-slate-500 dark:text-slate-400 truncate">
         {visible ? key : '••••••••-••••-••••-••••-••••••••••••'}
       </code>
       <button onClick={() => setVisible(v => !v)}
-        className="text-slate-600 hover:text-slate-300 transition-colors text-xs shrink-0">
+        className="text-slate-400 dark:text-slate-600 hover:text-slate-700 dark:hover:text-slate-300 transition-colors text-xs shrink-0">
         {visible ? 'Hide' : 'Show'}
       </button>
       <button onClick={copy}
-        className="text-slate-600 hover:text-slate-300 transition-colors text-xs shrink-0">
-        {copied ? <span className="text-emerald-400">Copied!</span> : 'Copy'}
+        className="text-slate-400 dark:text-slate-600 hover:text-slate-700 dark:hover:text-slate-300 transition-colors text-xs shrink-0">
+        {copied ? <span className="text-emerald-500 dark:text-emerald-400">Copied!</span> : 'Copy'}
       </button>
     </div>
   );
@@ -47,7 +48,7 @@ function ApiKeyBanner() {
 
 export function PlatformBadge({ name }: { name: string }) {
   const cfg = PLATFORM_COLORS[name as keyof typeof PLATFORM_COLORS];
-  if (!cfg) return <span className="text-slate-400 text-sm">{name}</span>;
+  if (!cfg) return <span className="text-slate-500 dark:text-slate-400 text-sm">{name}</span>;
   return (
     <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold ${cfg.bg} ${cfg.text}`}>
       <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
@@ -58,10 +59,10 @@ export function PlatformBadge({ name }: { name: string }) {
 
 export function StatusBadge({ status }: { status: string }) {
   const map: Record<string, string> = {
-    completed: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-    processing: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-    pending:    'bg-slate-500/10  text-slate-400  border-slate-500/20',
-    failed:     'bg-red-500/10    text-red-400    border-red-500/20',
+    completed: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+    processing: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+    pending:    'bg-slate-500/10  text-slate-500  border-slate-500/20',
+    failed:     'bg-red-500/10    text-red-600 dark:text-red-400    border-red-500/20',
   };
   return (
     <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${map[status] ?? map.pending}`}>
@@ -98,7 +99,6 @@ export function DashboardPage() {
     fetchRuns();
   }, [fetchRuns]);
 
-  // Poll while any run is in-flight
   useEffect(() => {
     const hasLive = runs.some(r => r.status === 'processing' || r.status === 'pending');
     if (!hasLive) return;
@@ -116,16 +116,17 @@ export function DashboardPage() {
   const failed     = runs.filter(r => r.status === 'failed').length;
 
   return (
-    <div className="min-h-screen bg-slate-950">
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-950">
       {/* Nav */}
-      <header className="sticky top-0 z-20 border-b border-white/5 bg-slate-950/80 backdrop-blur-sm">
+      <header className="sticky top-0 z-20 border-b border-slate-200 dark:border-white/5 bg-white/80 dark:bg-slate-950/80 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Logo size="sm" />
           </div>
           <div className="flex items-center gap-4">
-            <span className="text-slate-600 text-xs hidden sm:block truncate max-w-[180px]">{auth?.email}</span>
-            <button onClick={signOut} className="text-slate-500 hover:text-slate-300 text-xs transition-colors">
+            <span className="text-slate-500 text-xs hidden sm:block truncate max-w-[180px]">{auth?.email}</span>
+            <ThemeToggle />
+            <button onClick={signOut} className="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 text-xs transition-colors">
               Sign out
             </button>
           </div>
@@ -136,7 +137,7 @@ export function DashboardPage() {
         {/* Header row */}
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-2xl font-bold text-white">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
               {auth?.name ? `Hey, ${auth.name} 👋` : 'Your Migrations'}
             </h1>
             <p className="text-slate-500 text-sm mt-0.5">
@@ -161,9 +162,9 @@ export function DashboardPage() {
         {runs.length > 0 && (
           <div className="grid grid-cols-3 gap-3 mb-8">
             {[
-              { label: 'Completed',   value: completed,  color: 'text-emerald-400', bg: 'bg-emerald-400/5  border-emerald-400/10' },
-              { label: 'In Progress', value: inProgress, color: 'text-amber-400',   bg: 'bg-amber-400/5   border-amber-400/10'   },
-              { label: 'Failed',      value: failed,     color: 'text-red-400',     bg: 'bg-red-400/5     border-red-400/10'     },
+              { label: 'Completed',   value: completed,  color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-400/5  border-emerald-400/10' },
+              { label: 'In Progress', value: inProgress, color: 'text-amber-600 dark:text-amber-400',   bg: 'bg-amber-400/5   border-amber-400/10'   },
+              { label: 'Failed',      value: failed,     color: 'text-red-600 dark:text-red-400',     bg: 'bg-red-400/5     border-red-400/10'     },
             ].map(({ label, value, color, bg }) => (
               <div key={label} className={`border rounded-xl px-3 py-3 sm:px-5 sm:py-4 ${bg}`}>
                 <div className={`text-xl sm:text-2xl font-bold ${color}`}>{value}</div>
@@ -179,13 +180,13 @@ export function DashboardPage() {
             <div className="w-7 h-7 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
           </div>
         ) : runs.length === 0 ? (
-          <div className="text-center py-20 border border-white/5 rounded-2xl bg-slate-900/30">
+          <div className="text-center py-20 border border-slate-200 dark:border-white/5 rounded-2xl bg-white dark:bg-slate-900/30">
             <div className="w-14 h-14 rounded-full bg-indigo-500/10 flex items-center justify-center mx-auto mb-4">
-              <svg className="w-7 h-7 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-7 h-7 text-indigo-500 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
             </div>
-            <h3 className="text-white font-semibold mb-1">No migrations yet</h3>
+            <h3 className="text-slate-900 dark:text-white font-semibold mb-1">No migrations yet</h3>
             <p className="text-slate-500 text-sm mb-5">Describe a workflow and get a full playbook in ~60s.</p>
             <button
               onClick={() => navigate('/runs/new')}
@@ -200,7 +201,7 @@ export function DashboardPage() {
               <Link
                 key={run.id}
                 to={`/runs/${run.id}`}
-                className="flex items-center justify-between bg-slate-900 border border-white/5 rounded-xl px-4 sm:px-5 py-3.5 sm:py-4 hover:border-indigo-500/25 hover:bg-slate-900/70 transition-all group"
+                className="flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-xl px-4 sm:px-5 py-3.5 sm:py-4 hover:border-indigo-300 dark:hover:border-indigo-500/25 hover:bg-slate-50 dark:hover:bg-slate-900/70 transition-all group"
               >
                 {/* Left */}
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0">
@@ -208,7 +209,7 @@ export function DashboardPage() {
                     {run.source ? (
                       <>
                         <PlatformBadge name={run.source} />
-                        <svg className="w-3.5 h-3.5 text-slate-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-3.5 h-3.5 text-slate-400 dark:text-slate-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
                         </svg>
                       </>
@@ -220,18 +221,18 @@ export function DashboardPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     {run.original_filename && (
-                      <span className="text-slate-600 text-xs font-mono truncate max-w-[160px]">
+                      <span className="text-slate-400 dark:text-slate-600 text-xs font-mono truncate max-w-[160px]">
                         📎 {run.original_filename}
                       </span>
                     )}
-                    <span className="text-slate-700 text-xs sm:hidden">
+                    <span className="text-slate-400 dark:text-slate-700 text-xs sm:hidden">
                       {parseUtcDate(run.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                     </span>
                   </div>
                 </div>
                 {/* Right */}
                 <div className="flex items-center gap-3 shrink-0 ml-3">
-                  <span className="text-slate-600 text-xs hidden sm:block">
+                  <span className="text-slate-400 dark:text-slate-600 text-xs hidden sm:block">
                     {parseUtcDate(run.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                   </span>
                   {run.gdrive_run_folder_url && (
@@ -240,13 +241,13 @@ export function DashboardPage() {
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={e => e.stopPropagation()}
-                      className="text-slate-600 hover:text-indigo-400 transition-colors"
+                      className="text-slate-400 dark:text-slate-600 hover:text-indigo-500 dark:hover:text-indigo-400 transition-colors"
                       title="Open in Drive"
                     >
                       <DriveIcon />
                     </a>
                   )}
-                  <svg className="w-4 h-4 text-slate-700 group-hover:text-indigo-400 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="w-4 h-4 text-slate-300 dark:text-slate-700 group-hover:text-indigo-500 dark:group-hover:text-indigo-400 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                   </svg>
                 </div>

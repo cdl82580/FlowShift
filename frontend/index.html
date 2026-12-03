@@ -6,8 +6,15 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>FlowShift — iPaaS Migration Playbooks</title>
     <meta name="description" content="AI-powered migration playbooks between n8n, Make, Zapier, Tray, Boomi, Workato, and Celigo." />
+    <script>
+      (function(){
+        var t=localStorage.getItem('flowshift_theme');
+        var d=window.matchMedia('(prefers-color-scheme:dark)').matches;
+        if(t==='dark'||(t!=='light'&&d))document.documentElement.classList.add('dark');
+      })();
+    </script>
   </head>
-  <body class="bg-slate-950 antialiased">
+  <body class="bg-gray-50 dark:bg-slate-950 antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

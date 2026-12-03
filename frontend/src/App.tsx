@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { ThemeProvider } from './hooks/useTheme';
 import { AuthPage } from './pages/AuthPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { NewRunPage } from './pages/NewRunPage';
@@ -21,16 +22,18 @@ function Guard({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/auth" element={<AuthPage />} />
-        <Route path="/recover" element={<RecoverPage />} />
-        <Route path="/" element={<Guard><DashboardPage /></Guard>} />
-        <Route path="/runs/new" element={<Guard><NewRunPage /></Guard>} />
-        <Route path="/runs/:id" element={<Guard><RunDetailPage /></Guard>} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-      <ChatWidget />
-    </BrowserRouter>
+    <ThemeProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/auth" element={<AuthPage />} />
+          <Route path="/recover" element={<RecoverPage />} />
+          <Route path="/" element={<Guard><DashboardPage /></Guard>} />
+          <Route path="/runs/new" element={<Guard><NewRunPage /></Guard>} />
+          <Route path="/runs/:id" element={<Guard><RunDetailPage /></Guard>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+        <ChatWidget />
+      </BrowserRouter>
+    </ThemeProvider>
   );
 }
