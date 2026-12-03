@@ -11,7 +11,7 @@ function PlatformBtn({ name, selected, onClick }: { name: string; selected: bool
     <button
       type="button"
       onClick={onClick}
-      className={`relative px-4 py-3 rounded-xl text-sm font-semibold border transition-all ${
+      className={`relative px-4 py-3 rounded-xl text-sm font-semibold border transition-all flex items-center justify-center text-center ${
         selected
           ? `${cfg.bg} ${cfg.text} border-current/20 ring-1 ring-current/15 shadow-sm`
           : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-white/8 hover:border-slate-400 dark:hover:border-white/20 hover:text-slate-700 dark:hover:text-slate-300'
