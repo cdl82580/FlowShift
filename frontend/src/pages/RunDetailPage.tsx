@@ -286,7 +286,7 @@ export function RunDetailPage() {
             <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl p-10 text-center">
               <div className="w-10 h-10 border-2 border-amber-500/30 border-t-amber-400 rounded-full animate-spin mx-auto mb-4" />
               <p className="text-amber-400 font-semibold">Processing your migration…</p>
-              <p className="text-amber-400/50 text-sm mt-1">Usually takes 30–60 seconds. This page will auto-update.</p>
+              <p className="text-amber-400/50 text-sm mt-1">Usually takes 2–10 minutes. This page will auto-update.</p>
             </div>
           )
         )}

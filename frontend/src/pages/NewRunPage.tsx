@@ -288,7 +288,7 @@ export function NewRunPage() {
             {loading ? (
               <>
                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Generating playbook… (30–60s)
+                Generating playbook… (2–10 min)
               </>
             ) : (
               <>
