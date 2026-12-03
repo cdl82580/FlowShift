@@ -89,8 +89,10 @@ describe('useTheme — dark class application', () => {
       onchange: null,
       addEventListener: () => {},
       removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
       dispatchEvent: () => false,
-    } as MediaQueryList);
+    } as unknown as MediaQueryList);
 
     const { result } = renderHook(() => useTheme(), { wrapper });
     act(() => { result.current.setTheme('auto'); });
