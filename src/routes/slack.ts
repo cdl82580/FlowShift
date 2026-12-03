@@ -17,6 +17,7 @@ import { getDb } from '../db';
 import { config } from '../config';
 import { VALID_PLATFORMS, CODE_LANGS } from '../services/claude';
 import { getActiveModel } from '../services/modelCheck';
+import { processRun } from '../services/runProcessor';
 import {
   verifySlackSignature,
   getSlackClient,
@@ -27,6 +28,7 @@ import {
   buildNewRunModal,
   buildRegisterModal,
   sendProcessingMessage,
+  notifyRunComplete,
   formatRunSummary,
 } from '../services/slack';
 
@@ -513,66 +515,23 @@ router.post('/interactions', requireSlackSignature, async (req: Request, res: Re
   // Tell the user it's processing
   await sendProcessingMessage(channelId, runId);
 
-  // Kick off background processing (reuse the same processRun logic via dynamic import)
-  const { generateMigrationPlaybook } = await import('../services/claude');
-  const { getDriveClient, getOrCreateUserFolder, createRunFolder, uploadFile } = await import('../services/drive');
-  const { notifyRunComplete } = await import('../services/slack');
+  // Kick off background processing — same pipeline as the web flow
+  // (routes/runs.ts), so Drive output (md + Google Doc + .docx) matches
+  // regardless of which entry point started the run.
+  const user = userRow.rows[0] as Record<string, unknown>;
 
-  void (async () => {
-    try {
-      await db.execute({ sql: "UPDATE runs SET status = 'processing' WHERE id = ?", args: [runId] });
-
-      const result = await generateMigrationPlaybook({
-        source:      source,
-        destination,
-        description: description?.trim(),
-        fileContent: fileContent?.trim(),
-        fileName,
-      });
-
-      let runFolderUrl: string | null = null;
-      let runFolderId: string | null  = null;
-      const user = userRow.rows[0] as Record<string, unknown>;
-
-      if (config.driveEnabled) {
-        try {
-          const drive = await getDriveClient();
-          const latestUser = await db.execute({ sql: 'SELECT gdrive_folder_id FROM users WHERE id = ?', args: [flowshiftUserId] });
-          const latestFolderId = (latestUser.rows[0]?.gdrive_folder_id as string | null) ?? null;
-          const { folderId: uFolderId, folderUrl: uFolderUrl } = await getOrCreateUserFolder(drive, user.email as string, latestFolderId);
-          if (!latestFolderId) {
-            await db.execute({ sql: 'UPDATE users SET gdrive_folder_id = ?, gdrive_folder_url = ? WHERE id = ?', args: [uFolderId, uFolderUrl, flowshiftUserId] });
-          }
-          const runFolder = await createRunFolder(drive, uFolderId, runId);
-          runFolderId = runFolder.folderId;
-          runFolderUrl = runFolder.folderUrl;
-          await uploadFile(drive, runFolderId, 'playbook.md', result.playbookText, 'text/markdown');
-          if (result.importFileContent && result.importFileName) {
-            const mime = result.importFileExtension === 'json' ? 'application/json' : 'text/plain';
-            await uploadFile(drive, runFolderId, result.importFileName, result.importFileContent, mime);
-          }
-        } catch (e) { console.error(`[slack] Drive upload failed for run ${runId}:`, e); }
-      }
-
-      await db.execute({
-        sql: `UPDATE runs SET status = 'completed', playbook_text = ?, import_file_content = ?,
-              import_file_name = ?, import_file_extension = ?, gdrive_run_folder_id = ?,
-              gdrive_run_folder_url = ?, completed_at = datetime('now') WHERE id = ?`,
-        args: [result.playbookText, result.importFileContent, result.importFileName,
-               result.importFileExtension, runFolderId, runFolderUrl, runId],
-      });
-
-      await notifyRunComplete(channelId, runId, db);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.error(`[slack] Run ${runId} failed:`, err);
-      await db.execute({
-        sql: `UPDATE runs SET status = 'failed', error_message = ?, completed_at = datetime('now') WHERE id = ?`,
-        args: [msg, runId],
-      }).catch(console.error);
-      await notifyRunComplete(channelId, runId, db).catch(console.error);
-    }
-  })();
+  void processRun({
+    runId,
+    user: { id: flowshiftUserId, email: user.email as string },
+    db,
+    submission: {
+      source,
+      destination,
+      description: description?.trim(),
+      fileContent: fileContent?.trim(),
+      fileName,
+    },
+  }).then(() => notifyRunComplete(channelId, runId, db).catch(console.error));
 });
 
 export default router;

@@ -137,7 +137,7 @@ router.post('/', requireApiKey, async (req: Request, res: Response): Promise<voi
       let result: unknown;
 
       if (block.name === 'list_runs') {
-        const limit = Math.min(Number(input.limit) || 10, 25);
+        const limit = Math.min(Math.max(Number(input.limit) || 10, 1), 25);
         const status = input.status as string | undefined;
         const { sql, args } = status
           ? {

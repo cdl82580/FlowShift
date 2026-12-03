@@ -75,6 +75,10 @@ export function NewRunPage() {
     if (fileRef.current) fileRef.current.value = '';
   }
 
+  // A file is mid-read when we have a name but no content yet (ingestFile
+  // clears fileName on failure, so this is false again once reading settles).
+  const fileReading = fileName !== null && fileContent === null;
+
   const effectiveContent = fileContent ?? (pasteContent.trim() || null);
   const effectiveName    = fileName   ?? (pasteContent.trim() ? 'pasted_content.json' : null);
 
@@ -83,6 +87,7 @@ export function NewRunPage() {
     if (!destination) return setError('Select a destination platform.');
     if (source && source === destination) return setError('Source and destination cannot be the same.');
     if (source && CODE_LANGS.has(source as never) && CODE_LANGS.has(destination as never)) return setError('Source and destination cannot both be programming languages.');
+    if (fileReading) return setError('Still reading the uploaded file — try again in a moment.');
     if (!effectiveContent && !description.trim()) return setError('Provide a description or upload a workflow file (or both).');
     setError('');
     setLoading(true);
@@ -280,13 +285,18 @@ export function NewRunPage() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || fileReading}
             className="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl font-semibold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2"
           >
             {loading ? (
               <>
                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                 Generating playbook… (2–10 min)
+              </>
+            ) : fileReading ? (
+              <>
+                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                Reading file…
               </>
             ) : (
               <>
