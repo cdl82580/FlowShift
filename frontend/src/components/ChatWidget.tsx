@@ -1,5 +1,12 @@
 import { useState, useRef, useEffect } from 'react';
+import { marked } from 'marked';
+import DOMPurify from 'dompurify';
 import { api } from '../api';
+
+function renderMarkdown(src: string): string {
+  const raw = marked.parse(src);
+  return DOMPurify.sanitize(typeof raw === 'string' ? raw : '');
+}
 
 type Message = { role: 'user' | 'assistant'; content: string };
 
@@ -101,15 +108,23 @@ export function ChatWidget() {
 
             {messages.map((m, i) => (
               <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div
-                  className={`max-w-[85%] rounded-xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap ${
-                    m.role === 'user'
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-800 text-slate-300 border border-white/5'
-                  }`}
-                >
-                  {m.content}
-                </div>
+                {m.role === 'user' ? (
+                  <div className="max-w-[85%] rounded-xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap bg-indigo-600 text-white">
+                    {m.content}
+                  </div>
+                ) : (
+                  <div
+                    className="max-w-[85%] rounded-xl px-3 py-2 text-sm leading-relaxed bg-slate-800 text-slate-300 border border-white/5
+                      prose prose-invert prose-sm max-w-none
+                      prose-p:my-1 prose-p:text-slate-300
+                      prose-headings:text-white prose-headings:font-semibold prose-headings:my-1
+                      prose-strong:text-white
+                      prose-code:text-indigo-300 prose-code:bg-indigo-500/10 prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:text-xs prose-code:before:content-none prose-code:after:content-none
+                      prose-ul:my-1 prose-ol:my-1 prose-li:my-0 prose-li:text-slate-300
+                      prose-a:text-indigo-400 prose-a:no-underline hover:prose-a:underline"
+                    dangerouslySetInnerHTML={{ __html: renderMarkdown(m.content) }}
+                  />
+                )}
               </div>
             ))}
 
