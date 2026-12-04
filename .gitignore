@@ -10,3 +10,4 @@ frontend/dist/
 .env.local
 *.key
 *.pem
+.DS_Store
