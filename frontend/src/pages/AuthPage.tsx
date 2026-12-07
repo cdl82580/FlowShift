@@ -6,24 +6,21 @@ import { PLATFORMS } from '../types';
 import { Logo } from '../components/Logo';
 import { ThemeToggle } from '../components/ThemeToggle';
 
-type Tab = 'register' | 'signin' | 'recover';
+type Tab = 'register' | 'signin';
 
 export function AuthPage() {
   const navigate = useNavigate();
   const [tab, setTab]         = useState<Tab>('register');
   const [email, setEmail]     = useState('');
   const [name, setName]       = useState('');
-  const [recoverEmail, setRecoverEmail] = useState('');
   const [loginEmail, setLoginEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState('');
-  const [recoverSent, setRecoverSent] = useState(false);
   const [loginLinkSent, setLoginLinkSent] = useState(false);
 
   function switchTab(t: Tab) {
     setTab(t);
     setError('');
-    setRecoverSent(false);
     setLoginLinkSent(false);
   }
 
@@ -56,20 +53,6 @@ export function AuthPage() {
       setLoginLinkSent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign-in request failed');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleRecover(e: React.FormEvent) {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-    try {
-      await api.requestRecovery(recoverEmail.trim());
-      setRecoverSent(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Recovery request failed');
     } finally {
       setLoading(false);
     }
@@ -118,21 +101,19 @@ export function AuthPage() {
         <div className="w-full max-w-sm">
           <div className="lg:hidden mb-8"><Logo /></div>
 
-          {tab !== 'recover' && (
-            <div className="flex bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/8 rounded-xl p-1 mb-8">
-              {(['register', 'signin'] as const).map(t => (
-                <button
-                  key={t}
-                  onClick={() => switchTab(t)}
-                  className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all ${
-                    tab === t ? 'bg-slate-900/10 dark:bg-white/10 text-slate-900 dark:text-white' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-                  }`}
-                >
-                  {t === 'register' ? 'Register' : 'Sign In'}
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="flex bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/8 rounded-xl p-1 mb-8">
+            {(['register', 'signin'] as const).map(t => (
+              <button
+                key={t}
+                onClick={() => switchTab(t)}
+                className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all ${
+                  tab === t ? 'bg-slate-900/10 dark:bg-white/10 text-slate-900 dark:text-white' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                }`}
+              >
+                {t === 'register' ? 'Register' : 'Sign In'}
+              </button>
+            ))}
+          </div>
 
           {error && (
             <div className="mb-5 px-4 py-3 bg-red-500/10 border border-red-500/20 rounded-lg text-red-600 dark:text-red-400 text-sm">
@@ -196,75 +177,8 @@ export function AuthPage() {
                     ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Sending…</>
                     : 'Send sign-in link →'}
                 </button>
-                <p className="text-center pt-1">
-                  <button
-                    type="button"
-                    onClick={() => switchTab('recover')}
-                    className="text-xs text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors underline"
-                  >
-                    Need your API key for the API or Slack?
-                  </button>
-                </p>
               </form>
             )
-          )}
-
-          {/* ── Recover ── */}
-          {tab === 'recover' && (
-            <div>
-              <button
-                onClick={() => switchTab('signin')}
-                className="flex items-center gap-1.5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 text-sm mb-6 transition-colors"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-                Back to sign in
-              </button>
-
-              {recoverSent ? (
-                <div className="text-center py-4">
-                  <div className="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center mx-auto mb-4">
-                    <svg className="w-6 h-6 text-emerald-500 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                    </svg>
-                  </div>
-                  <p className="text-slate-900 dark:text-white font-semibold mb-2">Check your email</p>
-                  <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
-                    If <span className="text-slate-800 dark:text-slate-300">{recoverEmail}</span> is registered,
-                    a recovery link is on its way. The link expires in 15 minutes.
-                  </p>
-                  <button
-                    onClick={() => { setRecoverSent(false); setRecoverEmail(''); }}
-                    className="mt-5 text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 underline transition-colors"
-                  >
-                    Try a different email
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleRecover} className="space-y-4">
-                  <div>
-                    <p className="text-slate-600 dark:text-slate-400 text-sm mb-4 leading-relaxed">
-                      Enter your registered email and we'll send a recovery link that generates a new API key.
-                    </p>
-                    <label className="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1.5">Email</label>
-                    <input
-                      type="email"
-                      value={recoverEmail}
-                      onChange={e => setRecoverEmail(e.target.value)}
-                      required
-                      placeholder="you@example.com"
-                      className={inputCls}
-                    />
-                  </div>
-                  <button type="submit" disabled={loading} className={btnCls}>
-                    {loading
-                      ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Sending…</>
-                      : 'Send recovery link →'}
-                  </button>
-                </form>
-              )}
-            </div>
           )}
 
           {tab === 'register' && (
