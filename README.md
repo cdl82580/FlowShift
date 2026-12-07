@@ -302,12 +302,15 @@ A FOUC-prevention inline script in `index.html` applies the correct theme class 
 | New Migration | `/runs/new` | Platform pickers (source optional), markdown description editor, file upload with paste fallback |
 | Run Detail | `/runs/:id` | Playbook tab (rendered markdown), Import File tab (copy + download), Drive link, import caveat banners |
 | Recover | `/recover?token=<uuid>` | Exchanges a recovery token for a new API key, auto-signs in |
+| Chat | `/chat` | Full-page assistant view (see below) |
 
 The run detail page polls `GET /api/runs/:id` every 3 seconds while the run is in-flight, stopping automatically after 10 minutes and showing a manual refresh button.
 
 ### Chat assistant
 
 A floating `ChatWidget` is available on all authenticated pages. It opens a full-viewport-height panel anchored to the bottom-right corner and lets users ask questions about their runs or how to use FlowShift. The panel renders assistant responses as markdown.
+
+An expand button in the widget header opens the same conversation as a full page at `/chat` (in a new tab), for more reading room; the floating bubble hides itself on that route. Both views share state and rendering logic (`useChat`, `ChatMessages`). Assistant replies get a hover "copy response" button for the whole message, and every rendered code block gets its own "Copy" button.
 
 ---
 
