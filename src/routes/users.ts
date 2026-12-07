@@ -15,6 +15,16 @@ const recoverLimiter = rateLimit({
   message: { error: 'Too many recovery requests — please wait 15 minutes.' },
 });
 
+// Same shape for the magic-link login endpoint — separate limiter so one flow
+// being hammered doesn't lock out the other.
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many sign-in requests — please wait 15 minutes.' },
+});
+
 const router = Router();
 
 // ── helpers ───────────────────────────────────────────────────────────────────
@@ -38,6 +48,32 @@ async function sendRecoveryEmail(toEmail: string, recoveryUrl: string): Promise<
         </p>
         <p style="color:#6b7280;font-size:13px">
           If you didn't request this, ignore this email — your current key remains unchanged.
+        </p>
+        <hr style="border:none;border-top:1px solid #f3f4f6;margin:24px 0">
+        <p style="color:#9ca3af;font-size:12px;margin:0">FlowShift · iPaaS Migration Playbooks</p>
+      </div>`
+  );
+}
+
+async function sendLoginEmail(toEmail: string, loginUrl: string): Promise<void> {
+  await sendEmail(
+    toEmail,
+    'Your FlowShift sign-in link',
+    `
+      <div style="font-family:sans-serif;max-width:520px;margin:40px auto;padding:24px;border:1px solid #e5e7eb;border-radius:12px">
+        <h2 style="color:#4f46e5;margin:0 0 16px">FlowShift — Sign In</h2>
+        <p style="color:#374151;line-height:1.6">
+          Click the button below to sign in to your account.
+          This link is valid for <strong>15 minutes</strong> and works only once.
+        </p>
+        <p style="margin:28px 0;text-align:center">
+          <a href="${loginUrl}"
+             style="background:#4f46e5;color:#fff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px;display:inline-block">
+            Sign in to FlowShift
+          </a>
+        </p>
+        <p style="color:#6b7280;font-size:13px">
+          If you didn't request this, ignore this email — nothing changes on your account.
         </p>
         <hr style="border:none;border-top:1px solid #f3f4f6;margin:24px 0">
         <p style="color:#9ca3af;font-size:12px;margin:0">FlowShift · iPaaS Migration Playbooks</p>
@@ -177,6 +213,96 @@ router.post('/recover/:token', async (req: Request, res: Response) => {
   const user = userResult.rows[0];
   return res.json({
     api_key: newApiKey,
+    id: user.id,
+    email: user.email,
+    name: user.name,
+  });
+});
+
+// POST /api/users/login — request a magic sign-in link
+router.post('/login', loginLimiter, async (req: Request, res: Response) => {
+  const { email } = req.body as { email?: string };
+
+  if (!email || !email.includes('@')) {
+    return res.status(400).json({ error: 'Valid email is required' });
+  }
+
+  const db = getDb();
+  const normalizedEmail = email.trim().toLowerCase();
+  // Always return the same message regardless of whether the email is registered
+  // (prevents account enumeration)
+  const neutral = { message: 'If that email is registered, a sign-in link has been sent.' };
+
+  const result = await db.execute({
+    sql: 'SELECT id, email FROM users WHERE email = ?',
+    args: [normalizedEmail],
+  });
+
+  if (!result.rows.length) {
+    return res.json(neutral);
+  }
+
+  const userId = result.rows[0].id as string;
+  const token   = uuidv4();
+  const expires = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+
+  await db.execute({
+    sql: 'INSERT INTO login_tokens (token, user_id, expires_at) VALUES (?, ?, ?)',
+    args: [token, userId, expires],
+  });
+
+  const loginUrl = `${config.appUrl}/login?token=${token}`;
+
+  try {
+    await sendLoginEmail(normalizedEmail, loginUrl);
+  } catch (err) {
+    // Log server-side but don't return a different status — exposing a 500 only
+    // for registered emails would let an attacker enumerate valid accounts.
+    console.error('Failed to send login email:', err);
+  }
+
+  return res.json(neutral);
+});
+
+// POST /api/users/login/:token — exchange token for a session, no key rotation
+router.post('/login/:token', async (req: Request, res: Response) => {
+  const { token } = req.params;
+  const db = getDb();
+
+  // Atomic conditional UPDATE — see the matching comment on the recovery route.
+  const markUsed = await db.execute({
+    sql: `UPDATE login_tokens
+          SET used = 1
+          WHERE token = ? AND used = 0 AND expires_at > datetime('now')`,
+    args: [token],
+  });
+
+  if (markUsed.rowsAffected === 0) {
+    return res.status(400).json({ error: 'Invalid, already-used, or expired sign-in link.' });
+  }
+
+  const tokenData = await db.execute({
+    sql: 'SELECT user_id FROM login_tokens WHERE token = ?',
+    args: [token],
+  });
+
+  const userId = tokenData.rows[0].user_id as string;
+
+  // Prune stale tokens for this user (used ones + expired ones)
+  await db.execute({
+    sql: `DELETE FROM login_tokens
+          WHERE user_id = ? AND (used = 1 OR expires_at <= datetime('now'))`,
+    args: [userId],
+  }).catch((e) => console.error('Login token pruning failed (non-fatal):', e));
+
+  const userResult = await db.execute({
+    sql: 'SELECT id, email, name, api_key FROM users WHERE id = ?',
+    args: [userId],
+  });
+
+  const user = userResult.rows[0];
+  return res.json({
+    api_key: user.api_key,
     id: user.id,
     email: user.email,
     name: user.name,

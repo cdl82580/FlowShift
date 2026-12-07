@@ -6,22 +6,28 @@ import { Logo } from '../components/Logo';
 import { ThemeToggle } from '../components/ThemeToggle';
 
 type Tab = 'register' | 'signin' | 'recover';
+type SignInMode = 'key' | 'link';
 
 export function AuthPage() {
   const navigate = useNavigate();
   const [tab, setTab]         = useState<Tab>('register');
+  const [signInMode, setSignInMode] = useState<SignInMode>('key');
   const [email, setEmail]     = useState('');
   const [name, setName]       = useState('');
   const [apiKey, setApiKey]   = useState('');
   const [recoverEmail, setRecoverEmail] = useState('');
+  const [loginEmail, setLoginEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState('');
   const [recoverSent, setRecoverSent] = useState(false);
+  const [loginLinkSent, setLoginLinkSent] = useState(false);
 
   function switchTab(t: Tab) {
     setTab(t);
     setError('');
     setRecoverSent(false);
+    setSignInMode('key');
+    setLoginLinkSent(false);
   }
 
   async function handleRegister(e: React.FormEvent) {
@@ -64,6 +70,20 @@ export function AuthPage() {
       if (previous) localStorage.setItem('flowshift_auth', previous);
       else localStorage.removeItem('flowshift_auth');
       setError(err instanceof Error ? err.message : 'Sign in failed — check your API key');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleRequestLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      await api.requestLogin(loginEmail.trim());
+      setLoginLinkSent(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sign-in request failed');
     } finally {
       setLoading(false);
     }
@@ -172,7 +192,7 @@ export function AuthPage() {
           )}
 
           {/* ── Sign In ── */}
-          {tab === 'signin' && (
+          {tab === 'signin' && signInMode === 'key' && (
             <form onSubmit={handleSignIn} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1.5">API Key</label>
@@ -185,7 +205,14 @@ export function AuthPage() {
                   ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Signing in…</>
                   : 'Sign in →'}
               </button>
-              <p className="text-center pt-1">
+              <p className="text-center pt-1 flex justify-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => setSignInMode('link')}
+                  className="text-xs text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors underline"
+                >
+                  Email me a sign-in link
+                </button>
                 <button
                   type="button"
                   onClick={() => switchTab('recover')}
@@ -195,6 +222,52 @@ export function AuthPage() {
                 </button>
               </p>
             </form>
+          )}
+
+          {/* ── Sign In via magic link ── */}
+          {tab === 'signin' && signInMode === 'link' && (
+            loginLinkSent ? (
+              <div className="text-center py-4">
+                <div className="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center mx-auto mb-4">
+                  <svg className="w-6 h-6 text-emerald-500 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                  </svg>
+                </div>
+                <p className="text-slate-900 dark:text-white font-semibold mb-2">Check your email</p>
+                <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+                  If <span className="text-slate-800 dark:text-slate-300">{loginEmail}</span> is registered,
+                  a sign-in link is on its way. The link expires in 15 minutes.
+                </p>
+                <button
+                  onClick={() => { setLoginLinkSent(false); setLoginEmail(''); }}
+                  className="mt-5 text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 underline transition-colors"
+                >
+                  Try a different email
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleRequestLogin} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1.5">Email</label>
+                  <input type="email" value={loginEmail} onChange={e => setLoginEmail(e.target.value)}
+                    required placeholder="you@example.com" className={inputCls} />
+                </div>
+                <button type="submit" disabled={loading} className={btnCls}>
+                  {loading
+                    ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Sending…</>
+                    : 'Send sign-in link →'}
+                </button>
+                <p className="text-center pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setSignInMode('key')}
+                    className="text-xs text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors underline"
+                  >
+                    Use your API key instead
+                  </button>
+                </p>
+              </form>
+            )
           )}
 
           {/* ── Recover ── */}

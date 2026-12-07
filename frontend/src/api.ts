@@ -64,6 +64,19 @@ export const api = {
       { method: 'POST' }
     ),
 
+  requestLogin: (email: string) =>
+    request<{ message: string }>('/users/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    }),
+
+  redeemLogin: (token: string) =>
+    request<{ api_key: string; id: string; email: string; name: string | null }>(
+      `/users/login/${token}`,
+      { method: 'POST' }
+    ),
+
   chat: (messages: { role: 'user' | 'assistant'; content: string }[]) =>
     request<{ message: string }>('/chat', {
       method: 'POST',
