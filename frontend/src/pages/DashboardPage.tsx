@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { api } from '../api';
+import { clearAuth } from '../lib/auth';
 import type { RunSummary } from '../types';
 import { PLATFORM_COLORS } from '../types';
 import { Logo } from '../components/Logo';
@@ -107,7 +108,7 @@ export function DashboardPage() {
   }, [runs, fetchRuns]);
 
   function signOut() {
-    localStorage.removeItem('flowshift_auth');
+    clearAuth();
     navigate('/auth');
   }
 

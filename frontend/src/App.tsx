@@ -8,15 +8,7 @@ import { RecoverPage } from './pages/RecoverPage';
 import { LoginLinkPage } from './pages/LoginLinkPage';
 import { ChatPage } from './pages/ChatPage';
 import { ChatWidget } from './components/ChatWidget';
-
-function isAuthenticated(): boolean {
-  try {
-    const auth = JSON.parse(localStorage.getItem('flowshift_auth') || '{}');
-    return !!(auth.apiKey && auth.userId);
-  } catch {
-    return false;
-  }
-}
+import { isAuthenticated } from './lib/auth';
 
 function Guard({ children }: { children: React.ReactNode }) {
   return isAuthenticated() ? <>{children}</> : <Navigate to="/auth" replace />;

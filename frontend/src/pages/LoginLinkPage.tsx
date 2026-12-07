@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { api } from '../api';
+import { setAuth } from '../lib/auth';
 import { Logo } from '../components/Logo';
 import { ThemeToggle } from '../components/ThemeToggle';
 
@@ -24,12 +25,12 @@ export function LoginLinkPage() {
 
     api.redeemLogin(token)
       .then(data => {
-        localStorage.setItem('flowshift_auth', JSON.stringify({
+        setAuth({
           userId: data.id,
           apiKey: data.api_key,
           email: data.email,
           name: data.name,
-        }));
+        });
         navigate('/', { replace: true });
       })
       .catch(err => {

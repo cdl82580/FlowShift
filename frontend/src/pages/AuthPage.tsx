@@ -1,20 +1,18 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
+import { setAuth } from '../lib/auth';
 import { PLATFORMS } from '../types';
 import { Logo } from '../components/Logo';
 import { ThemeToggle } from '../components/ThemeToggle';
 
 type Tab = 'register' | 'signin' | 'recover';
-type SignInMode = 'key' | 'link';
 
 export function AuthPage() {
   const navigate = useNavigate();
   const [tab, setTab]         = useState<Tab>('register');
-  const [signInMode, setSignInMode] = useState<SignInMode>('key');
   const [email, setEmail]     = useState('');
   const [name, setName]       = useState('');
-  const [apiKey, setApiKey]   = useState('');
   const [recoverEmail, setRecoverEmail] = useState('');
   const [loginEmail, setLoginEmail] = useState('');
   const [loading, setLoading] = useState(false);
@@ -26,7 +24,6 @@ export function AuthPage() {
     setTab(t);
     setError('');
     setRecoverSent(false);
-    setSignInMode('key');
     setLoginLinkSent(false);
   }
 
@@ -36,40 +33,15 @@ export function AuthPage() {
     setLoading(true);
     try {
       const user = await api.register(email.trim(), name.trim() || undefined);
-      localStorage.setItem('flowshift_auth', JSON.stringify({
+      setAuth({
         userId: user.id,
         apiKey: user.api_key,
         email: user.email,
         name: user.name,
-      }));
+      });
       navigate('/');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleSignIn(e: React.FormEvent) {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-    const trimmed = apiKey.trim();
-    const previous = localStorage.getItem('flowshift_auth');
-    localStorage.setItem('flowshift_auth', JSON.stringify({ apiKey: trimmed, userId: '', email: '', name: null }));
-    try {
-      const user = await api.getMe();
-      localStorage.setItem('flowshift_auth', JSON.stringify({
-        userId: user.id,
-        apiKey: trimmed,
-        email: user.email,
-        name: user.name,
-      }));
-      navigate('/');
-    } catch (err) {
-      if (previous) localStorage.setItem('flowshift_auth', previous);
-      else localStorage.removeItem('flowshift_auth');
-      setError(err instanceof Error ? err.message : 'Sign in failed — check your API key');
     } finally {
       setLoading(false);
     }
@@ -191,41 +163,8 @@ export function AuthPage() {
             </form>
           )}
 
-          {/* ── Sign In ── */}
-          {tab === 'signin' && signInMode === 'key' && (
-            <form onSubmit={handleSignIn} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1.5">API Key</label>
-                <input type="text" value={apiKey} onChange={e => setApiKey(e.target.value)}
-                  required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                  className={inputCls + ' font-mono'} />
-              </div>
-              <button type="submit" disabled={loading} className={btnCls}>
-                {loading
-                  ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Signing in…</>
-                  : 'Sign in →'}
-              </button>
-              <p className="text-center pt-1 flex justify-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => setSignInMode('link')}
-                  className="text-xs text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors underline"
-                >
-                  Email me a sign-in link
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchTab('recover')}
-                  className="text-xs text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors underline"
-                >
-                  Forgot your API key?
-                </button>
-              </p>
-            </form>
-          )}
-
           {/* ── Sign In via magic link ── */}
-          {tab === 'signin' && signInMode === 'link' && (
+          {tab === 'signin' && (
             loginLinkSent ? (
               <div className="text-center py-4">
                 <div className="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center mx-auto mb-4">
@@ -260,10 +199,10 @@ export function AuthPage() {
                 <p className="text-center pt-1">
                   <button
                     type="button"
-                    onClick={() => setSignInMode('key')}
+                    onClick={() => switchTab('recover')}
                     className="text-xs text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors underline"
                   >
-                    Use your API key instead
+                    Need your API key for the API or Slack?
                   </button>
                 </p>
               </form>
@@ -328,11 +267,9 @@ export function AuthPage() {
             </div>
           )}
 
-          {tab !== 'recover' && (
+          {tab === 'register' && (
             <p className="mt-6 text-xs text-slate-400 dark:text-slate-600 text-center">
-              {tab === 'register'
-                ? 'Your API key is shown once after registration — save it.'
-                : 'Your API key was returned when you first registered.'}
+              Your API key is shown once after registration — save it.
             </p>
           )}
         </div>

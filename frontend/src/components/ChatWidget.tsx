@@ -1,23 +1,18 @@
 import { useState, useRef, useEffect } from 'react';
 import { useChat } from '../hooks/useChat';
 import { ChatMessages } from './ChatMessages';
+import { isAuthenticated, onAuthChange } from '../lib/auth';
 
 const SUGGESTIONS = ['Show my recent runs', 'How do I migrate from n8n to Make?', 'What file types can I upload?'];
 
-function isAuthenticated(): boolean {
-  try {
-    const auth = JSON.parse(localStorage.getItem('flowshift_auth') || '{}');
-    return !!(auth.apiKey && auth.userId);
-  } catch {
-    return false;
-  }
-}
-
 export function ChatWidget() {
   const [open, setOpen] = useState(false);
+  const [authed, setAuthed] = useState(isAuthenticated);
   const { messages, input, setInput, loading, send, onKey, clear } = useChat();
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => onAuthChange(() => setAuthed(isAuthenticated())), []);
 
   useEffect(() => {
     if (open) {
@@ -26,7 +21,7 @@ export function ChatWidget() {
     }
   }, [open, messages]);
 
-  if (!isAuthenticated()) return null;
+  if (!authed) return null;
 
   return (
     <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { api } from '../api';
+import { setAuth } from '../lib/auth';
 import { Logo } from '../components/Logo';
 import { ThemeToggle } from '../components/ThemeToggle';
 
@@ -28,12 +29,12 @@ export function RecoverPage() {
       .then(data => {
         setApiKey(data.api_key);
         setEmail(data.email);
-        localStorage.setItem('flowshift_auth', JSON.stringify({
+        setAuth({
           userId: data.id,
           apiKey: data.api_key,
           email: data.email,
           name: data.name,
-        }));
+        });
         setStatus('success');
       })
       .catch(err => {
