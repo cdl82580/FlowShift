@@ -1,18 +1,36 @@
 import { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useChat } from '../hooks/useChat';
 import { ChatMessages } from './ChatMessages';
 import { isAuthenticated, onAuthChange } from '../lib/auth';
 
 const SUGGESTIONS = ['Show my recent runs', 'How do I migrate from n8n to Make?', 'What file types can I upload?'];
 
+// Phones and tablets get the full /chat page instead of the floating popup —
+// there's no room for a popup panel at these widths.
+const COMPACT_QUERY = '(max-width: 1024px)';
+
 export function ChatWidget() {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [authed, setAuthed] = useState(isAuthenticated);
+  const [compact, setCompact] = useState(() => window.matchMedia(COMPACT_QUERY).matches);
   const { messages, input, setInput, loading, send, onKey, clear } = useChat();
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => onAuthChange(() => setAuthed(isAuthenticated())), []);
+
+  useEffect(() => {
+    const mq = window.matchMedia(COMPACT_QUERY);
+    const onChange = (e: MediaQueryListEvent) => setCompact(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (compact) setOpen(false);
+  }, [compact]);
 
   useEffect(() => {
     if (open) {
@@ -23,10 +41,15 @@ export function ChatWidget() {
 
   if (!authed) return null;
 
+  function handleBubbleClick() {
+    if (compact) navigate('/chat');
+    else setOpen(o => !o);
+  }
+
   return (
     <div className="fixed left-4 right-4 bottom-4 sm:left-auto sm:right-5 sm:bottom-5 z-50 flex flex-col items-end gap-3 pb-[env(safe-area-inset-bottom)]">
-      {/* Chat panel */}
-      {open && (
+      {/* Chat panel — desktop only; compact screens go straight to /chat */}
+      {open && !compact && (
         <div className="w-full sm:w-96 h-[calc(100dvh-5rem)] flex flex-col rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 shadow-2xl shadow-black/20 dark:shadow-black/40 overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-white/8 bg-slate-50/80 dark:bg-slate-800/60">
@@ -111,7 +134,7 @@ export function ChatWidget() {
 
       {/* Bubble button */}
       <button
-        onClick={() => setOpen(o => !o)}
+        onClick={handleBubbleClick}
         className="w-12 h-12 rounded-full bg-indigo-600 hover:bg-indigo-500 shadow-lg shadow-indigo-900/40 flex items-center justify-center transition-all hover:scale-105 active:scale-95"
         aria-label="Open assistant"
       >
