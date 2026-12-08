@@ -53,6 +53,8 @@ The UI surfaces an inline caveat banner on the run detail page for all ⚠️ pl
 
 All data endpoints are prefixed `/api`. Authentication uses an `X-API-Key` header.
 
+See [API.md](./API.md) for the full guide with curl examples for every optional input.
+
 ### Users
 
 ```
