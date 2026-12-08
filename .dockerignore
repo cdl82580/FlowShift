@@ -5,6 +5,7 @@ dist
 .git
 *.md
 !README.md
+!API.md
 .env
 .env.*
 .DS_Store
