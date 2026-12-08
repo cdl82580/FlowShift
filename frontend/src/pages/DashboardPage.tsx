@@ -125,6 +125,9 @@ export function DashboardPage() {
             <Logo size="sm" />
           </div>
           <div className="flex items-center gap-4">
+            <Link to="/docs" className="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 text-xs transition-colors">
+              API Docs
+            </Link>
             <span className="text-slate-500 text-xs hidden sm:block truncate max-w-[180px]">{auth?.email}</span>
             <ThemeToggle />
             <button onClick={signOut} className="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 text-xs transition-colors">

@@ -7,6 +7,7 @@ import { RunDetailPage } from './pages/RunDetailPage';
 import { RecoverPage } from './pages/RecoverPage';
 import { LoginLinkPage } from './pages/LoginLinkPage';
 import { ChatPage } from './pages/ChatPage';
+import { DocsPage } from './pages/DocsPage';
 import { ChatWidget } from './components/ChatWidget';
 import { isAuthenticated } from './lib/auth';
 
@@ -22,6 +23,7 @@ function AppRoutes() {
         <Route path="/auth" element={<AuthPage />} />
         <Route path="/recover" element={<RecoverPage />} />
         <Route path="/login" element={<LoginLinkPage />} />
+        <Route path="/docs" element={<DocsPage />} />
         <Route path="/" element={<Guard><DashboardPage /></Guard>} />
         <Route path="/runs/new" element={<Guard><NewRunPage /></Guard>} />
         <Route path="/runs/:id" element={<Guard><RunDetailPage /></Guard>} />

@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "cp ../API.md public/API.md 2>/dev/null || true",
     "dev": "vite",
+    "prebuild": "cp ../API.md public/API.md 2>/dev/null || true",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",

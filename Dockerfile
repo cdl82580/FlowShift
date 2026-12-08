@@ -4,6 +4,7 @@ WORKDIR /frontend
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
+COPY API.md ./public/API.md
 RUN npm run build
 
 # ── Build API ────────────────────────────────────────────────
