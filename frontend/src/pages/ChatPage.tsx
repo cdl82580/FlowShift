@@ -17,7 +17,7 @@ export function ChatPage() {
   }, [messages]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-[100dvh] flex flex-col bg-slate-50 dark:bg-slate-950">
       <header className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-white/8 bg-white dark:bg-slate-900">
         <Link to="/" className="shrink-0"><Logo size="sm" /></Link>
         <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">FlowShift Assistant</span>
@@ -56,7 +56,7 @@ export function ChatPage() {
             placeholder="Ask anything…"
             rows={1}
             autoFocus
-            className="flex-1 bg-transparent text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 text-sm resize-none outline-none max-h-32 py-0 leading-5"
+            className="flex-1 bg-transparent text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 text-base resize-none outline-none max-h-32 py-0 leading-5"
             style={{ fieldSizing: 'content' } as React.CSSProperties}
           />
           <button
